@@ -309,6 +309,7 @@ export async function startPhoneHome(
   /** INF-5445 piece 2: each change the phone sent to a card's draft, as it arrived. */
   const draftChanges: unknown[] = [];
   let draftCardId = "";
+  let draftCards = 0;
   let leaks = 0;
   const cardIDs = {
     choice: "",
@@ -1905,7 +1906,7 @@ export async function startPhoneHome(
           break;
         }
         case "POST draft-card": {
-          const raised = await raiseDraftCard(core);
+          const raised = await raiseDraftCard(core, draftCards++);
           draftCardId = raised.cardId;
           draftChanges.length = 0;
           result = raised;
