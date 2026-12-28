@@ -76,6 +76,16 @@ export function startCardDrafts(
       const card = homeCardsOf(get()).find((shown) => shown.id === cardId);
       return card ? (card.lifecycleId ?? null) : undefined;
     },
+    ended: (cardId) => get().cards.some((shown) => shown.id === cardId && shown.ended),
+    unsentPicks: (cardId, picks) => {
+      if (get().unsentPicks[cardId] === picks) return;
+      set((s) => ({
+        unsentPicks:
+          picks === undefined
+            ? withoutKey(s.unsentPicks, cardId)
+            : { ...s.unsentPicks, [cardId]: picks },
+      }));
+    },
     apply: (cardId, parts) => {
       const filled = parts.answers ? fillShownBodies(cardId, parts.answers) : false;
       const typing = parts.words !== undefined && typingReply(cardId);
@@ -252,6 +262,7 @@ export function startCardDrafts(
           replyDrafts: anew.reduce((left, id) => withoutKey(left, id), s.replyDrafts),
           replyNotes: anew.reduce((left, id) => withoutKey(left, id), s.replyNotes),
           reviewModelPicks: anew.reduce((left, id) => withoutKey(left, id), s.reviewModelPicks),
+          unsentPicks: anew.reduce((left, id) => withoutKey(left, id), s.unsentPicks),
         }));
       // A card or opening the stack now holds may have a draft this window
       // heard before it knew the card, or never read.
