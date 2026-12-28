@@ -6,9 +6,8 @@ import { seedTask } from "../../src/core/tasks/seedTask";
 import { TaskService } from "../../src/core/tasks/taskService";
 import * as m from "../../src/shared/i18n/messages.generated";
 import { scratchDir } from "../helpers/scratchDirs";
-import { distantLink } from "../helpers/slowLink";
+import { distantHome, drawnAfter, HOME, inReach, outOfReach, timesBack } from "./distantHome";
 import { cardBody } from "./frames";
-import { joinAsView } from "./joinView";
 import { type LaunchedApp, launchApp } from "./launch";
 import { measured, PERF_TAG } from "./perf";
 import {
@@ -43,8 +42,6 @@ import { pressKey, pressWindowKey } from "./windowKeys";
  * list. Platform prerequisites: none beyond a desktop. Shared resources: none.
  */
 
-const HOME = { INFINITARY_DEVICE_NAME: "Mac mini" };
-const VIEW = { INFINITARY_DEVICE_NAME: "MacBook Pro" };
 const DECISION = "Choose the survey's first harbour";
 const NOTE = "The tide tables are in";
 const MERGE = "Merge the harbour charts";
@@ -116,22 +113,6 @@ const atHome = (home: LaunchedApp): Promise<Record<string, "open" | "aside">> =>
     ),
   );
 
-const inReach = (page: Page) =>
-  expect(page.locator("[data-remote-control]")).toHaveAttribute("data-freshness", "live", {
-    timeout: 30_000,
-  });
-
-/**
- * How often the window's link came back after a drop. A short drop leaves the
- * window reading "live" throughout, though a press made before the link is back
- * is refused.
- */
-const timesBack = (page: Page) =>
-  page.evaluate(async () => {
-    const mac = await window.infinitary.devices.thisMac();
-    return mac.role === "view" ? (mac.linkBack ?? 0) : 0;
-  });
-
 /** The three seeded cards stand on the stage in the order they came. */
 async function expectOrder(page: Page): Promise<void> {
   for (const [index, { title }] of CARDS.entries()) {
@@ -143,45 +124,10 @@ async function expectOrder(page: Page): Promise<void> {
 const button = (page: Page, title: string, name: string) =>
   shownCard(page, title).getByRole("button", { name, exact: true });
 
-async function twoComputers(
-  cards: readonly Seed[],
-  link: { roundTripMs: number; loss?: number } = { roundTripMs: 0 },
-) {
+async function twoComputers(cards: readonly Seed[], link?: { roundTripMs: number; loss?: number }) {
   const userDataDir = scratchDir("infinitary-card-presses-");
   seed(userDataDir, cards);
-  const start = () => launchApp({ userDataDir, withMockProvider: true, env: HOME });
-  const home = await start();
-  let between: Awaited<ReturnType<typeof distantLink>> | undefined;
-  try {
-    const view = await joinAsView(home, VIEW, async (at) => {
-      between = await distantLink(at, link);
-      return between.at;
-    });
-    const through = between as unknown as Awaited<ReturnType<typeof distantLink>>;
-    const two = {
-      home,
-      view,
-      page: view.page,
-      link: through,
-      /** The first mate's computer goes, so no address of its answers, while `during` runs. */
-      without: async (during: () => Promise<void>) => {
-        await two.home.close();
-        await during();
-        two.home = await start();
-      },
-      close: async () => {
-        through.release();
-        await view.close();
-        await through.close();
-        await two.home.close();
-      },
-    };
-    return two;
-  } catch (error) {
-    await between?.close();
-    await home.close();
-    throw error;
-  }
+  return distantHome(() => launchApp({ userDataDir, withMockProvider: true, env: HOME }), link);
 }
 
 test("a card press is drawn before the link carries it, and is made once", async () => {
@@ -343,10 +289,7 @@ test("a press that was not made brings its card back with the words, and none is
     await test.step("out of reach, a press is refused where it is made and nothing lands afterwards", async () => {
       await showCard(page, NOTE);
       await two.without(async () => {
-        await expect(page.locator("[data-remote-control]")).toHaveAttribute(
-          "data-freshness",
-          "out-of-reach",
-        );
+        await outOfReach(page);
         await cardLeave(page).click();
         await expect(shownCard(page, NOTE)).toBeVisible();
         await expect(shownCard(page, NOTE)).toContainText(HOME.INFINITARY_DEVICE_NAME);
@@ -369,30 +312,12 @@ const ROUNDS = 3;
 const PRESSES = 9;
 const legTitle = (index: number) => `Leg ${index + 1} of the survey`;
 
-/** Ms from the page hearing the press to the frame that no longer shows the card. */
-async function leavesAfter(page: Page, title: string, press: () => Promise<void>): Promise<number> {
-  const left = await page.evaluateHandle(
-    ({ shown, title }) => {
-      const drawn = () =>
-        document.querySelector(`${shown} section[aria-label=${JSON.stringify(title)}]`) !== null;
-      if (!drawn()) throw new Error(`${title} is not the shown card`);
-      return {
-        after: new Promise<number>((resolve) => {
-          const heard = (event: Event) => {
-            for (const kind of ["click", "keydown"]) removeEventListener(kind, heard, true);
-            const look = () =>
-              drawn() ? requestAnimationFrame(look) : resolve(performance.now() - event.timeStamp);
-            requestAnimationFrame(look);
-          };
-          for (const kind of ["click", "keydown"]) addEventListener(kind, heard, true);
-        }),
-      };
-    },
-    { shown: SHOWN_ENTRY, title },
+const leavesAfter = (page: Page, title: string, press: () => Promise<void>) =>
+  drawnAfter(
+    page.locator(":root"),
+    { selector: `${SHOWN_ENTRY} section[aria-label=${JSON.stringify(title)}]`, gone: true },
+    press,
   );
-  await press();
-  return left.evaluate(({ after }) => after);
-}
 
 test("a pressed card leaves within a tenth of a second on a distant link", {
   tag: PERF_TAG,
