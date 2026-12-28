@@ -325,6 +325,11 @@ export class DraftSync {
     while (this.flying.size > 0) await Promise.all([...this.flying.values()].map((f) => f.done));
   }
 
+  /** Whether `settle` has nothing to wait for. */
+  get settled(): boolean {
+    return this.timers.size === 0 && this.flying.size === 0;
+  }
+
   private schedule(cardId: string): void {
     if (!this.welcomed) return;
     const timer = this.timers.get(cardId);

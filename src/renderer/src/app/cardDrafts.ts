@@ -1,4 +1,5 @@
-import { CARD_DRAFTS } from "@shared/cardDrafts";
+import { CARD_DRAFTS, draftUnsent } from "@shared/cardDrafts";
+import type { Card } from "@shared/cards";
 import { fillShownBodies } from "../cards/draftFill";
 import { changesOff, isView } from "../devices/viewWords";
 import { ReadRound, windowReads } from "../plugins/reads/oneTime";
@@ -51,6 +52,36 @@ const localOf = (state: ShellState, cardId: string): DraftLocal => ({
     ? (state.reviewModelPicks[cardId] ?? null)
     : undefined,
 });
+
+/**
+ * Whether an ended card holds something the captain has not sent. The count
+ * is there only where the first mate's computer keeps it; words and notes
+ * read from this window at once.
+ */
+export function endedUnsent(
+  state: Pick<ShellState, "unsentPicks" | "replyDrafts" | "replyNotes">,
+  card: Card,
+): boolean {
+  return (
+    card.ended !== undefined &&
+    draftUnsent({
+      unsentPicks: state.unsentPicks[card.id],
+      words: state.replyDrafts[card.id] ?? "",
+      notes: state.replyNotes[card.id] ?? [],
+    })
+  );
+}
+
+let running: DraftSync | null = null;
+
+/**
+ * Runs `leave` once every change here is with the first mate's computer, so what is unsent counts
+ * a pick made a moment ago. With none on its way it runs before this returns: a press drawn
+ * together with others must leave with them (./predictedCards.ts, `pressTogether`).
+ */
+export function onceDraftsSettle(leave: () => Promise<void>): Promise<void> {
+  return !running || running.settled ? leave() : running.settle().then(leave);
+}
 
 /**
  * Starts this window's side of the drafts: reads them now and at each
@@ -273,5 +304,6 @@ export function startCardDrafts(
   });
   windowReads.follow(readAll);
   void readAll();
+  running = sync;
   return sync;
 }
