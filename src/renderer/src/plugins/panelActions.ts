@@ -14,6 +14,7 @@ import {
 import { PANEL_KEY_CLICK_ACTION } from "@shared/plugins/panelActionIds";
 import { z } from "zod";
 import { remindOfPanelClick } from "../app/keyReminderState";
+import { sendChange } from "../app/predictedCards";
 import { frameHoldsFocus } from "./frames/frameFocus";
 import { framePanelCardAction, PANEL_CARD_ACTIONS, PANEL_CARD_VIEW_ACTIONS } from "./panelCards";
 import {
@@ -27,7 +28,13 @@ import {
 import { frameRailAction, PANEL_RAIL_ACTIONS } from "./panelRail";
 import { frameSettingsAction, PANEL_SETTINGS_ACTION } from "./panelSettingChange";
 import { panelSettings } from "./panelSettings";
-import { frameTasksAction, PANEL_TASKS_ACTIONS, panelTasks } from "./panelTasks";
+import {
+  frameTasksAction,
+  PANEL_TASKS_ACTIONS,
+  panelTasks,
+  pinForReal,
+  runForReal,
+} from "./panelTasks";
 
 /**
  * Everything a page of a panel may ask the host, declared from what the
@@ -134,7 +141,14 @@ export function framePanelActions(page: FramePanelPage): {
       frame,
     }),
   );
-  const tasks = frameTasksAction(panelTasks(panel, gate));
+  const tasks = frameTasksAction(
+    panelTasks(
+      panel,
+      gate,
+      (...move) => sendChange(() => runForReal(...move)),
+      (...pin) => sendChange(() => pinForReal(...pin)),
+    ),
+  );
   const changes = (page.settings?.length ?? 0) > 0;
   const settings = frameSettingsAction(panelSettings(panel, gate));
   const rail = frameRailAction(drawn, page.decides);

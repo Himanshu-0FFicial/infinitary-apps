@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { type SentFile, sentFilesSchema, sentPicturesSchema } from "./attachments.ts";
-import { type LastRound, type LastTurn, lastTurnReplySchema } from "./lastTurn";
+import { lastTurnReplySchema } from "./lastTurn";
 import { throughSchema } from "./through";
+import type { ShownRound, ShownTurn } from "./turnIntents";
 
 /**
  * The conversation (INF-6337's plan, the captain's Approve and build;
@@ -165,7 +166,7 @@ export type StripRound = {
   /** When it was recorded, where the page or the window's message says. */
   at?: number;
 } & (
-  | { kind: "message"; round: LastRound }
+  | { kind: "message"; round: ShownRound }
   | { kind: "choice"; label: string; spoken?: true }
   | { kind: "reply"; you: string; files?: SentFile[]; spoken?: true }
 );
@@ -175,7 +176,7 @@ export type StripPage = { rounds: readonly ConversationRound[]; seq: number };
 
 /** The window's messages and the newest page of the conversation, as the strip reads them. */
 export type StripInput = {
-  turn: LastTurn | null;
+  turn: ShownTurn | null;
   /** The newest message's place in the window's sequence. */
   seq: number;
   /**
@@ -209,7 +210,7 @@ export function stripRounds(input: StripInput): StripRound[] {
     extra: { id?: string; card?: ConversationCard } = {},
     savedTakenBack = false,
   ): StripRound => {
-    const said = messages[i] as LastRound;
+    const said = messages[i] as ShownRound;
     return {
       key: `m:${seq - i}`,
       kind: "message",
@@ -218,6 +219,7 @@ export function stripRounds(input: StripInput): StripRound[] {
       round: {
         you: said.you,
         reply: said.reply,
+        ...(said.sending ? { sending: true as const } : {}),
         ...(said.files ? { files: said.files } : {}),
         ...(said.words !== undefined ? { words: said.words } : {}),
         ...(said.through ? { through: said.through } : {}),
