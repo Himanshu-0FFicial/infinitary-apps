@@ -55,6 +55,7 @@ import { arrivalOf } from "../settings/accountArrival";
 import { landingOf } from "../settings/settingsLanding";
 import { askWrapped } from "../settings/wrappedAsk";
 import { askThread } from "./askThread";
+import { endedUnsent, onceDraftsSettle } from "./cardDrafts";
 import { readCardsAgain } from "./cardsReadAgain";
 import { picturesRefusal, takePictures, takesAnyFiles, takesPictureSets } from "./composer";
 import { sendPress } from "./predictedCards";
@@ -696,19 +697,20 @@ export function cardSlice(set: ShellSet, get: ShellGet): CardSlice {
       }
       noteCardPress([cardId]);
       const card = get().cards.find((entry) => entry.id === cardId);
-      // An ended card's minus is Close, like its button: words in the field go
-      // with it, through the same press, rather than be lost.
-      const words = withAnythingElse([], get().replyDrafts[cardId] ?? "").length > 0;
-      if (card?.ended && (words || heldIn(cardId))) {
-        // Only a home that takes the field's notes, files and pictures gets them as a press.
-        void (
-          words || homeCarries()
-            ? get().pressNote(cardId, mounted)
-            : leaveSaying(set, cardId, () => leaveCard(card, cardId, mounted))
-        ).catch(() => {});
+      if (!card?.ended) {
+        void leaveSaying(set, cardId, () => leaveCard(card, cardId, mounted));
         return;
       }
-      void leaveSaying(set, cardId, () => leaveCard(card, cardId, mounted));
+      void onceDraftsSettle(async () => {
+        if (endedUnsent(get(), card))
+          return leaveSaying(set, cardId, () => window.infinitary.cards.minimize(cardId, true));
+        // Otherwise its minus is Close, like its button: what only this window holds,
+        // words an older home counts as nothing included, goes through the same press.
+        // Only a home that takes the field's notes, files and pictures gets them as a press.
+        const words = withAnythingElse([], get().replyDrafts[cardId] ?? "").length > 0;
+        if (words || (heldIn(cardId) && homeCarries())) await get().pressNote(cardId, mounted);
+        else await leaveSaying(set, cardId, () => leaveCard(card, cardId, mounted));
+      });
     },
     pressNote: async (cardId, mounted, input) => {
       const thisMac = get().thisMac;

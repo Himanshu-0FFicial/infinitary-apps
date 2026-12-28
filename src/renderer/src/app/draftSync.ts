@@ -83,7 +83,7 @@ export type DraftDeps = {
    * does not hold, which sends nothing until it does.
    */
   lifecycle: (cardId: string) => string | null | undefined;
-  /** Whether the card ended and this window's stack still shows it. */
+  /** Whether the card ended and the first mate's computer still lists it. */
   ended: (cardId: string) => boolean;
   /** An ended card's picks not sent, as the first mate's computer counts them; undefined for an open one's draft. */
   unsentPicks: (cardId: string, picks: number | undefined) => void;

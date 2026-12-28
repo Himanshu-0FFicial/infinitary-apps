@@ -492,10 +492,8 @@ export function cardsHeldAside(s: AsideState): Card[] {
 }
 
 /**
- * An ended card's part of Put every card aside. Its minus is Close, which
- * deletes the picks not sent, so one holding something unsent is put aside
- * instead (docs/card-authoring.md, "What you left on a card that ended").
- * One whose field holds what only this window keeps - files, pictures, or
+ * An ended card's part of Put every card aside, as its own minus does it. One
+ * whose field holds what only this window keeps - files, pictures, or
  * words an older home counts as nothing - stays on the stack: aside there
  * or closed, they would be lost.
  */

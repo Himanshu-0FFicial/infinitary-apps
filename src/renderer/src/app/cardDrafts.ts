@@ -54,7 +54,9 @@ const localOf = (state: ShellState, cardId: string): DraftLocal => ({
 });
 
 /**
- * Whether an ended card holds something the captain has not sent. The count
+ * Whether an ended card holds something the captain has not sent, so that its
+ * minus and Put every card aside put it aside: Close would delete the picks
+ * (docs/card-authoring.md, "What you left on a card that ended"). The count
  * is there only where the first mate's computer keeps it; words and notes
  * read from this window at once.
  */
@@ -107,7 +109,8 @@ export function startCardDrafts(
       const card = homeCardsOf(get()).find((shown) => shown.id === cardId);
       return card ? (card.lifecycleId ?? null) : undefined;
     },
-    ended: (cardId) => get().cards.some((shown) => shown.id === cardId && shown.ended),
+    ended: (cardId) =>
+      homeCardsOf(get()).some((listed) => listed.id === cardId && listed.ended !== undefined),
     unsentPicks: (cardId, picks) => {
       if (get().unsentPicks[cardId] === picks) return;
       set((s) => ({
