@@ -11802,7 +11802,9 @@
                     "enum": [
                       "docker",
                       "podman",
-                      "container"
+                      "container",
+                      "tart-linux",
+                      "tart-macos"
                     ]
                   },
                   {
@@ -21276,11 +21278,23 @@
                 "type": "null"
               }
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "guests": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": [
+              "guests"
+            ]
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "anyOf": [
@@ -21294,7 +21308,9 @@
                   "enum": [
                     "docker",
                     "podman",
-                    "container"
+                    "container",
+                    "tart-linux",
+                    "tart-macos"
                   ]
                 },
                 "state": {
@@ -233635,7 +233651,9 @@
                       "enum": [
                         "docker",
                         "podman",
-                        "container"
+                        "container",
+                        "tart-linux",
+                        "tart-macos"
                       ]
                     },
                     "resume": {
@@ -235710,7 +235728,9 @@
                   "enum": [
                     "docker",
                     "podman",
-                    "container"
+                    "container",
+                    "tart-linux",
+                    "tart-macos"
                   ]
                 }
               },
@@ -235757,7 +235777,9 @@
                       "enum": [
                         "docker",
                         "podman",
-                        "container"
+                        "container",
+                        "tart-linux",
+                        "tart-macos"
                       ]
                     },
                     "state": {
@@ -237417,7 +237439,9 @@
                   "enum": [
                     "docker",
                     "podman",
-                    "container"
+                    "container",
+                    "tart-linux",
+                    "tart-macos"
                   ]
                 }
               },
@@ -251058,8 +251082,22 @@
         "effect": "read",
         "request": {
           "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "guests": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "required": [
+                "guests"
+              ]
+            }
+          ],
           "items": false,
-          "maxItems": 0
+          "maxItems": 1
         },
         "response": {
           "type": "array",
@@ -251071,7 +251109,9 @@
                 "enum": [
                   "docker",
                   "podman",
-                  "container"
+                  "container",
+                  "tart-linux",
+                  "tart-macos"
                 ]
               },
               "state": {
