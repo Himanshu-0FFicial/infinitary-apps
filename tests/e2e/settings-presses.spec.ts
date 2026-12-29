@@ -165,6 +165,13 @@ const open = async (page: Page, id: string): Promise<Locator> => {
 
 const costLimit = (page: Page) => settingRow(page, "cost-limit").getByRole("switch");
 const summaryPoint = (page: Page) => settingRow(page, "summary-point").getByRole("combobox");
+const otherPoint = async (page: Page): Promise<string> => {
+  const points = await summaryPoint(page)
+    .locator("option")
+    .evaluateAll((all) => all.map((one) => (one as HTMLOptionElement).value));
+  const now = await summaryPoint(page).inputValue();
+  return points.find((one) => one !== now) as string;
+};
 const book = (page: Page, id: string) => settingRow(page, `runbook-${id}`);
 const bookSwitch = (page: Page, id: string) => book(page, id).getByRole("switch");
 const tagRow = (page: Page, name: string) =>
@@ -176,8 +183,11 @@ const contact = (page: Page) =>
     const mac = await window.infinitary.devices.thisMac();
     return mac.role === "view" ? mac.contact : mac.role;
   });
-const backInReach = (page: Page) =>
-  expect.poll(() => contact(page), { timeout: 30_000 }).toBe("in-reach");
+/** In reach, and one answer has come over the link since. */
+const backInReach = async (page: Page) => {
+  await expect.poll(() => contact(page), { timeout: 30_000 }).toBe("in-reach");
+  await page.evaluate(() => window.infinitary.settings.getRunbooks());
+};
 
 /** What the first mate's computer holds, asked on it. */
 const atHome = (home: LaunchedApp) =>
@@ -233,11 +243,7 @@ test("a change in Settings shows before the link carries it, and is saved once i
       await open(page, "subscriptions");
       await expect(costLimit(page)).toBeEnabled();
       const was = await costLimit(page).isChecked();
-      const points = await summaryPoint(page)
-        .locator("option")
-        .evaluateAll((all) => all.map((one) => (one as HTMLOptionElement).value));
-      const now = await summaryPoint(page).inputValue();
-      const point = points.find((one) => one !== now) as string;
+      const point = await otherPoint(page);
       await held(
         async () => {
           await costLimit(page).click();
@@ -318,6 +324,7 @@ test("a change that was not made goes back with the words beside it, and nothing
   test.setTimeout(240_000);
   const two = await distantSettings([TIDES, CHARTS]);
   const { page, link, close } = two;
+  const [first, second] = (await atHome(two.home)).books as [boolean, boolean];
   try {
     await test.step("a name taken meanwhile is refused in its row, and the press beside it is still saved", async () => {
       await openProjectTags(page);
@@ -332,9 +339,9 @@ test("a change that was not made goes back with the words beside it, and nothing
       await expect(page.locator("[data-project-tags]")).toContainText(
         m.settingsProjectsTagsNameTaken({ name: "moorings" }),
       );
+      await expect.poll(async () => (await atHome(two.home)).tags).toEqual(["moorings", TIDES]);
       await expect(tagRow(page, TIDES)).toBeVisible();
       await expect(tagRow(page, CHARTS)).toHaveCount(0);
-      expect((await atHome(two.home)).tags).toEqual(["moorings", TIDES]);
     });
 
     await test.step("a change whose answer was lost stays, and says nothing", async () => {
@@ -349,6 +356,11 @@ test("a change that was not made goes back with the words beside it, and nothing
       link.release();
       await expect.poll(() => timesBack(page), { timeout: 30_000 }).toBeGreaterThan(back);
       await backInReach(page);
+      // A press made and answered later: by then the window knows what became of the lost one.
+      const point = await otherPoint(page);
+      await summaryPoint(page).selectOption(point);
+      await expect.poll(async () => (await atHome(two.home)).summaryPoint).toBe(point);
+      await page.evaluate(() => window.infinitary.settings.getCostLimit());
       await expect(costLimit(page)).toBeChecked({ checked: !was });
       await expect(settingRow(page, "cost-limit").getByRole("alert")).toHaveCount(0);
       expect((await atHome(two.home)).costLimit).toBe(!was);
@@ -357,7 +369,6 @@ test("a change that was not made goes back with the words beside it, and nothing
     await test.step("one the drop took goes back unconfirmed, and one waiting behind it is not sent", async () => {
       await open(page, "runbooks");
       await expect(bookSwitch(page, FIRST_BOOK)).toBeVisible();
-      const [first, second] = (await atHome(two.home)).books as [boolean, boolean];
       link.hold("to the home");
       await bookSwitch(page, FIRST_BOOK).click();
       await bookSwitch(page, SECOND_BOOK).click();
@@ -375,7 +386,6 @@ test("a change that was not made goes back with the words beside it, and nothing
     });
 
     await test.step("out of reach, a press is refused beside the switch, and nothing lands afterwards", async () => {
-      const [, second] = (await atHome(two.home)).books as [boolean, boolean];
       await two.without(async () => {
         await expect.poll(() => contact(page), { timeout: 30_000 }).toMatch(/^(lost|closed)$/);
         await bookSwitch(page, SECOND_BOOK).click();
@@ -383,8 +393,10 @@ test("a change that was not made goes back with the words beside it, and nothing
         await expect(bookSwitch(page, SECOND_BOOK)).toBeChecked({ checked: second });
       });
       await backInReach(page);
+      // Settings are saved in the order pressed, so a refused press that was sent after all lands before this one.
+      await bookSwitch(page, FIRST_BOOK).click();
+      await expect.poll(async () => (await atHome(two.home)).books).toEqual([!first, second]);
       await expect(bookSwitch(page, SECOND_BOOK)).toBeChecked({ checked: second });
-      expect((await atHome(two.home)).books[1]).toBe(second);
     });
   } finally {
     await close();
