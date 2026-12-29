@@ -180,7 +180,23 @@ const forgeRowKey = (row: DeviceForgeRow) => `${row.deviceId}:${row.signIn?.key 
 const addKey = (deviceId: string, host: string) => `add:${deviceId}:${host}`;
 
 /** A row's or chip's sign-in or sign-out its computer has not answered, or why it was not made. */
-type RowPress = { doing: "sign-in" | "sign-out" } | { problem: string };
+type RowPress = { doing: "sign-in" | "sign-out" } | { problem: string; of: "sign-in" | "sign-out" };
+
+/**
+ * Why a press was not made, for its row or foot to say. A sign-in's own step
+ * says why it failed, so its press adds nothing beside one that runs or that
+ * does; a code that ran out says nothing of a new code refused.
+ */
+function notMadeWords(
+  press: RowPress | undefined,
+  flow: DeviceSignInFlow | undefined,
+  now: number,
+): string {
+  if (!press || !("problem" in press)) return "";
+  if (press.of === "sign-out" || !flow) return press.problem;
+  const ended = computerFlow(flow, now)?.ended;
+  return !flow.ended || (ended?.outcome === "failed" && !ended.expired) ? "" : press.problem;
+}
 
 /** Each computer that runs work as its own group, after the first mate's computer's. */
 export function DeviceForgeRows() {
@@ -190,22 +206,28 @@ export function DeviceForgeRows() {
   const [form, setForm] = useState<DeviceKeyForm | null>(null);
   const [presses, setPresses] = useState<Readonly<Record<string, RowPress>>>({});
 
+  const say = useCallback(
+    (key: string, now: RowPress | null) =>
+      setPresses(({ [key]: _, ...others }) => (now ? { ...others, [key]: now } : others)),
+    [],
+  );
   const press = useCallback(
     (key: string, doing: "sign-in" | "sign-out", ask: () => Promise<unknown>) => {
-      const say = (now: RowPress | null) =>
-        setPresses(({ [key]: _, ...others }) => (now ? { ...others, [key]: now } : others));
-      say({ doing });
+      say(key, { doing });
       return ask().then(
         async () => {
           // The code, or the row signed out, is in what that computer says next.
           await refresh();
-          say(null);
+          say(key, null);
         },
         (caught) =>
-          say({ problem: caught instanceof Error ? caught.message : m.settingsSaveFailed() }),
+          say(key, {
+            of: doing,
+            problem: caught instanceof Error ? caught.message : m.settingsSaveFailed(),
+          }),
       );
     },
-    [refresh],
+    [refresh, say],
   );
 
   const signIn = useCallback(
@@ -489,7 +511,11 @@ export function DeviceForgeRows() {
               onAnswer={() => {}}
               onCancel={() => stop(flow)}
               {...(again ? { onNewCode: again } : {})}
-              onClose={() => stop(flow)}
+              onClose={() => {
+                // The step was drawn in place of the press's own words: Done puts both away.
+                say(row ? forgeRowKey(row) : addKey(device.deviceId, host), null);
+                return stop(flow);
+              }}
             >
               {row?.githubCli && row.inReach && !row.server && (
                 // The code's alternative, as this computer's own GitHub sign-in
@@ -515,14 +541,12 @@ export function DeviceForgeRows() {
               </div>
             )}
             {addable.map(({ host }) => {
-              const pressed = presses[addKey(device.deviceId, host)];
-              return (
-                pressed &&
-                "problem" in pressed &&
-                !drawn.some((entry) => entry.flow.providerId === host && !entry.flow.ended) && (
-                  <NotMade key={host} deviceId={device.deviceId} words={pressed.problem} />
-                )
+              const words = notMadeWords(
+                presses[addKey(device.deviceId, host)],
+                loose.find((entry) => entry.flow.providerId === host)?.flow,
+                now,
               );
+              return words && <NotMade key={host} deviceId={device.deviceId} words={words} />;
             })}
             {loose.map(({ flow }) => stepFor(flow))}
             {formHere && !formRow && formFor(device, formHere)}
@@ -554,11 +578,7 @@ export function DeviceForgeRows() {
                     row={row}
                     starting={starting}
                     signingOut={doing === "sign-out"}
-                    notMade={
-                      pressed && "problem" in pressed && (!flow || flow.ended)
-                        ? pressed.problem
-                        : ""
-                    }
+                    notMade={notMadeWords(pressed, flow, now)}
                     open={open}
                     signInOff={!flows ? REMOTE_SIGN_IN_UPDATE_NOTE : undefined}
                     onSignIn={() => signIn(row)}

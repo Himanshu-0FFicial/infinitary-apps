@@ -11,6 +11,7 @@ import { COST_LIMIT_WORDS } from "../../src/renderer/src/settings/costLimitWords
 import { PrivateSitesSection } from "../../src/renderer/src/settings/PrivateSitesSection";
 import { ProjectCostLimit } from "../../src/renderer/src/settings/ProjectCostLimit";
 import { PROJECT_COST_WORDS } from "../../src/renderer/src/settings/projectCostWords";
+import { WebsiteSignInsSection } from "../../src/renderer/src/settings/WebsiteSignInsSection";
 import { fakeBridge } from "./bridge";
 import { refusedAs } from "./devicesTab";
 import { freshHome } from "./freshHome";
@@ -115,6 +116,26 @@ test("a private site's refused removal says why while the add form is open", asy
     await expect.element(field).toHaveValue("git.corp.example");
     await expect.element(field).not.toHaveAttribute("aria-invalid", "true");
     await expect.element(page.getByText(PRIVATE_SITES_WORDS.hint, { exact: true })).toBeVisible();
+  } finally {
+    close();
+  }
+});
+
+test("a website sign-in whose removal is refused stays, with the refusal's own words", async () => {
+  const site = "example.com";
+  const bridge = fakeBridge(freshHome());
+  bridge.answer("inf:browser:sign-ins", { available: true, signIns: [{ site, savedAt: 1 }] });
+  bridge.answer("inf:browser:sign-ins:remove", () => {
+    throw refusedAs("inf:browser:sign-ins:remove", REFUSAL);
+  });
+  Object.defineProperty(window, "infinitary", { configurable: true, value: bridge.api });
+  const { mount, close } = mounted(<WebsiteSignInsSection />);
+  const row = () => mount.querySelector(`[data-website-sign-in="${site}"]`);
+  try {
+    await expect.poll(row).not.toBeNull();
+    await userEvent.click(row()?.querySelector("summary") as HTMLElement);
+    await userEvent.click(row()?.querySelector("button") as HTMLElement);
+    await expect.poll(() => row()?.querySelector('[role="alert"]')?.textContent).toBe(REFUSAL);
   } finally {
     close();
   }

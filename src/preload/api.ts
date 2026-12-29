@@ -263,9 +263,16 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
       pauseAll: () => invoke("inf:automation:pause-all"),
       delete: (id) => invoke("inf:automation:delete", id),
       kept: () => invoke("inf:automation:kept"),
-      checkKept: (id) => invoke("inf:automation:kept-check", id),
-      removeKept: (id) => invoke("inf:automation:kept-remove", id),
-      forgetKept: (id) => invoke("inf:automation:kept-forget", id),
+      checkKept: (id) =>
+        readableRequest("inf:automation:kept-check", () => invoke("inf:automation:kept-check", id)),
+      removeKept: (id) =>
+        readableRequest("inf:automation:kept-remove", () =>
+          invoke("inf:automation:kept-remove", id),
+        ),
+      forgetKept: (id) =>
+        readableRequest("inf:automation:kept-forget", () =>
+          invoke("inf:automation:kept-forget", id),
+        ),
     },
     repos: {
       setup: (spec, accounts) =>
@@ -371,14 +378,19 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
       rename: (target, name) =>
         readableRequest("inf:devices:rename", () => invoke("inf:devices:rename", target, name)),
       setAbility: (deviceId, ability, on) =>
-        invoke("inf:devices:set-ability", deviceId, ability, on),
+        readableRequest("inf:devices:set-ability", () =>
+          invoke("inf:devices:set-ability", deviceId, ability, on),
+        ),
       setScheduler: (computerId, on, startWaiting) =>
-        invoke("inf:devices:set-scheduler", computerId, on, startWaiting),
+        readableRequest("inf:devices:set-scheduler", () =>
+          invoke("inf:devices:set-scheduler", computerId, on, startWaiting),
+        ),
       setHours: (target, hours) =>
         readableRequest("inf:devices:set-hours", () =>
           invoke("inf:devices:set-hours", target, hours),
         ),
-      keep: (deviceId) => invoke("inf:devices:keep", deviceId),
+      keep: (deviceId) =>
+        readableRequest("inf:devices:keep", () => invoke("inf:devices:keep", deviceId)),
       updateLater: (deviceId) => invoke("inf:devices:update-later", deviceId),
       restart: (deviceId) => invoke("inf:devices:restart", deviceId),
       carryOn: (from, to) => invoke("inf:devices:carry-on", from, to),
@@ -412,7 +424,8 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
       standby: {
         list: () => invoke("inf:standby:list"),
         savedAddresses: (deviceId) => invoke("inf:standby:saved-addresses", deviceId),
-        name: (deviceId, on) => invoke("inf:standby:name", deviceId, on),
+        name: (deviceId, on) =>
+          readableRequest("inf:standby:name", () => invoke("inf:standby:name", deviceId, on)),
         keepSecrets: (deviceId) => invoke("inf:standby:keep-secrets", deviceId),
         ready: (deviceId) => invoke("inf:standby:ready", deviceId),
         keepHome: (choice) => invoke("inf:standby:keep-home", choice),
@@ -620,17 +633,23 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
           : invoke("inf:browser:return", taskId, handle),
       signIns: () => invoke("inf:browser:sign-ins"),
       allowAutomaticSignIn: (site, id, automatic, deviceId) =>
-        deviceId
-          ? invoke("inf:browser:sign-ins:automatic", site, id, automatic, deviceId)
-          : invoke("inf:browser:sign-ins:automatic", site, id, automatic),
+        readableRequest("inf:browser:sign-ins:automatic", () =>
+          deviceId
+            ? invoke("inf:browser:sign-ins:automatic", site, id, automatic, deviceId)
+            : invoke("inf:browser:sign-ins:automatic", site, id, automatic),
+        ),
       removeSignIn: (site, deviceId) =>
-        deviceId
-          ? invoke("inf:browser:sign-ins:remove", site, deviceId)
-          : invoke("inf:browser:sign-ins:remove", site),
+        readableRequest("inf:browser:sign-ins:remove", () =>
+          deviceId
+            ? invoke("inf:browser:sign-ins:remove", site, deviceId)
+            : invoke("inf:browser:sign-ins:remove", site),
+        ),
       removeAllSignIns: (deviceId) =>
-        deviceId
-          ? invoke("inf:browser:sign-ins:remove-all", deviceId)
-          : invoke("inf:browser:sign-ins:remove-all"),
+        readableRequest("inf:browser:sign-ins:remove-all", () =>
+          deviceId
+            ? invoke("inf:browser:sign-ins:remove-all", deviceId)
+            : invoke("inf:browser:sign-ins:remove-all"),
+        ),
       privateSites: () => invoke("inf:browser:private-sites"),
       addPrivateSite: (site) => invoke("inf:browser:private-sites:add", site),
       removePrivateSite: (site) => invoke("inf:browser:private-sites:remove", site),
@@ -676,7 +695,10 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
           invoke("inf:settings:firstmate-account:set", accountId),
         ),
       getLocalOrchestrator: () => invoke("inf:settings:local-orchestrator:get"),
-      setLocalOrchestrator: (setting) => invoke("inf:settings:local-orchestrator:set", setting),
+      setLocalOrchestrator: (setting) =>
+        readableRequest("inf:settings:local-orchestrator:set", () =>
+          invoke("inf:settings:local-orchestrator:set", setting),
+        ),
       onDictation: (listener) => subscribe("inf:settings:dictation", listener),
       getDictation: () => invoke("inf:settings:dictation:get"),
       setDictation: (setting) =>
@@ -739,9 +761,15 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
           invoke("inf:settings:personal-resources:set", enabled),
         ),
       getCrewActions: () => invoke("inf:settings:crew-actions:get"),
-      setCrewActions: (pick) => invoke("inf:settings:crew-actions:set", pick),
+      setCrewActions: (pick) =>
+        readableRequest("inf:settings:crew-actions:set", () =>
+          invoke("inf:settings:crew-actions:set", pick),
+        ),
       getHooks: () => invoke("inf:settings:hooks:get"),
-      changeHooks: (change) => invoke("inf:settings:hooks:change", change),
+      changeHooks: (change) =>
+        readableRequest("inf:settings:hooks:change", () =>
+          invoke("inf:settings:hooks:change", change),
+        ),
       readHookFile: (id, sha256) => invoke("inf:settings:hooks:file", id, sha256),
       getSummaryPoint: () => invoke("inf:settings:summary-point:get"),
       setSummaryPoint: (point) => invoke("inf:settings:summary-point:set", point),
@@ -761,7 +789,10 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         ),
       getUsageConnection: () => invoke("inf:settings:usage-connection:get"),
       saveUsageConnection: (input) => invoke("inf:settings:usage-connection:save", input),
-      removeUsageConnection: () => invoke("inf:settings:usage-connection:remove"),
+      removeUsageConnection: () =>
+        readableRequest("inf:settings:usage-connection:remove", () =>
+          invoke("inf:settings:usage-connection:remove"),
+        ),
       getUsageWrappedRefusal: (query) => invoke("inf:usage:wrapped-refusal", query),
       getNotifications: () => invoke("inf:settings:notifications:get"),
       setNotifications: (enabled) =>
@@ -845,11 +876,18 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
       setDecisionUse: (request) =>
         readableRequest("inf:decisions:use:set", () => invoke("inf:decisions:use:set", request)),
       liveVoice: () => invoke("inf:settings:live-voice"),
-      setLiveVoice: (sent) => invoke("inf:settings:live-voice:set", sent),
-      setLiveVoiceStyle: (sent) => invoke("inf:settings:live-voice:style", sent),
+      setLiveVoice: (sent) =>
+        readableRequest("inf:settings:live-voice:set", () =>
+          invoke("inf:settings:live-voice:set", sent),
+        ),
+      setLiveVoiceStyle: (sent) =>
+        readableRequest("inf:settings:live-voice:style", () =>
+          invoke("inf:settings:live-voice:style", sent),
+        ),
       hearLiveVoice: (pick) => invoke("inf:live-voice:sample", pick),
       setLiveVoiceKey: (key) => invoke("inf:live-voice:key:set", key),
-      removeLiveVoiceKey: () => invoke("inf:live-voice:key:remove"),
+      removeLiveVoiceKey: () =>
+        readableRequest("inf:live-voice:key:remove", () => invoke("inf:live-voice:key:remove")),
     },
     update: {
       status: () => invoke("inf:update:status"),
@@ -1163,9 +1201,11 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         ),
       list: () => invoke("inf:forges:list"),
       signIn: ((host: string, deviceId?: string) =>
-        deviceId
-          ? invoke("inf:forges:sign-in", host, deviceId)
-          : invoke("inf:forges:sign-in", host)) as FirstmateApi["forges"]["signIn"],
+        readableRequest("inf:forges:sign-in", () =>
+          deviceId
+            ? invoke("inf:forges:sign-in", host, deviceId)
+            : invoke("inf:forges:sign-in", host),
+        )) as FirstmateApi["forges"]["signIn"],
       signInWithBrowser: ((
         input: InvokeRequest<"inf:forges:sign-in-browser">[0],
         deviceId?: string,
@@ -1222,9 +1262,11 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
           invoke("inf:integrations:sign-in-again", id),
         ),
       openSignInPage: (only) =>
-        only
-          ? invoke("inf:integrations:sign-in-page", only)
-          : invoke("inf:integrations:sign-in-page"),
+        readableRequest("inf:integrations:sign-in-page", () =>
+          only
+            ? invoke("inf:integrations:sign-in-page", only)
+            : invoke("inf:integrations:sign-in-page"),
+        ),
       // A target rides only beside a notice's accept: Google, the one kind that takes it, always has one.
       signIn: (kind, consent, target) =>
         readableRequest("inf:integrations:sign-in", () =>
@@ -1237,27 +1279,37 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
           invoke("inf:integrations:other-account", kind, { add }),
         ),
       cancelSignIn: (only) =>
-        only
-          ? invoke("inf:integrations:sign-in-cancel", only)
-          : invoke("inf:integrations:sign-in-cancel"),
+        readableRequest("inf:integrations:sign-in-cancel", () =>
+          only
+            ? invoke("inf:integrations:sign-in-cancel", only)
+            : invoke("inf:integrations:sign-in-cancel"),
+        ),
       signInReturn: (id, address) => invoke("inf:integrations:sign-in-return", { id, address }),
-      linkInbox: () => invoke("inf:integrations:inbox-link"),
+      linkInbox: () =>
+        readableRequest("inf:integrations:inbox-link", () => invoke("inf:integrations:inbox-link")),
       configure: (id, patch) =>
         readableRequest("inf:integrations:configure", () =>
           invoke("inf:integrations:configure", id, patch),
         ),
       rule: (id, action, allowed, expected) =>
-        expected === undefined
-          ? invoke("inf:integrations:rule", id, action, allowed)
-          : invoke("inf:integrations:rule", id, action, allowed, expected),
+        readableRequest("inf:integrations:rule", () =>
+          expected === undefined
+            ? invoke("inf:integrations:rule", id, action, allowed)
+            : invoke("inf:integrations:rule", id, action, allowed, expected),
+        ),
       groupRule: (id, effect, allowed, expected) =>
-        expected === undefined
-          ? invoke("inf:integrations:group-rule", id, effect, allowed)
-          : invoke("inf:integrations:group-rule", id, effect, allowed, expected),
+        readableRequest("inf:integrations:group-rule", () =>
+          expected === undefined
+            ? invoke("inf:integrations:group-rule", id, effect, allowed)
+            : invoke("inf:integrations:group-rule", id, effect, allowed, expected),
+        ),
       places: () => invoke("inf:integrations:places"),
       forgetPlace: (id, action, scope) =>
-        invoke("inf:integrations:forget-place", id, action, scope),
-      remove: (id) => invoke("inf:integrations:remove", id),
+        readableRequest("inf:integrations:forget-place", () =>
+          invoke("inf:integrations:forget-place", id, action, scope),
+        ),
+      remove: (id) =>
+        readableRequest("inf:integrations:remove", () => invoke("inf:integrations:remove", id)),
       check: (id) => invoke("inf:integrations:check", id),
       secret: (id, slot, value) => invoke("inf:integrations:secret", id, slot, value),
       discord: (request) =>

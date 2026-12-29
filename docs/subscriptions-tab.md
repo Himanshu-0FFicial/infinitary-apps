@@ -15,6 +15,7 @@ Refresh and purge retain their in-flight guards, and a refused purge resets the 
 Card wording and behavior remain unchanged.
 
 Routing (including pins), notifications, presence, model-slot membership/reset and decision-model/key writes also use that boundary.
+So does every other Settings press whose refusal is shown as it came, such as a website sign-in, a computer's ability or an integration's rule.
 Each saved view has one ordered writer (`settings/settingSave.ts`), on the window's press ledger (`primitives/predicted-changes.md`).
 A control shows its new value at the press, before the first mate's computer has answered, and stays pressable; the writes still leave one at a time in the order made.
 A refusal puts the control back with the words beside it and re-reads the saved view, including partial writes.

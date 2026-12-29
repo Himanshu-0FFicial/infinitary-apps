@@ -10,7 +10,7 @@ import { useShellStore } from "../../src/renderer/src/app/store";
 import { DeviceForgeRows } from "../../src/renderer/src/settings/DeviceForgeRows";
 import { ComputerAccountGroups } from "../../src/renderer/src/settings/DeviceSignIns";
 import { fakeBridge } from "./bridge";
-import { afterNextFrame, button, gone, shown } from "./devicesTab";
+import { afterNextFrame, button, gone, refusedAs, shown } from "./devicesTab";
 
 // Remote Settings must recover current prompts, codes and Cancel after a
 // remount, and an older home must keep management rows without starting sign-ins.
@@ -268,8 +268,11 @@ function gitHubAccounts(signIns: GitHubRow[], extra: Partial<DeviceSignIns> = {}
   root.render(<DeviceForgeRows />);
   return {
     bridge,
-    /** GitHub's code, asked for on that computer, for `signInKey`'s account or a new one, or one that ran out. */
-    code: (signInKey?: string, ranOut = false) => {
+    /**
+     * GitHub's code, asked for on that computer, for `signInKey`'s account or a
+     * new one; with `ended`, one that ran out or a sign-in refused with those words.
+     */
+    code: (signInKey?: string, ended?: "ran-out" | { refused: string }) => {
       const devices = [
         device([
           {
@@ -278,11 +281,17 @@ function gitHubAccounts(signIns: GitHubRow[], extra: Partial<DeviceSignIns> = {}
             providerId: "github.com",
             target: "forge",
             ...(signInKey ? { signInKey } : {}),
-            notice: { ...NOTICE, expiresAt: Date.now() + (ranOut ? -1000 : 900_000) },
-            ...(ranOut
+            ...(typeof ended === "object"
+              ? {}
+              : { notice: { ...NOTICE, expiresAt: Date.now() + (ended ? -1000 : 900_000) } }),
+            ...(ended
               ? {
                   phase: "ended" as const,
-                  ended: { kind: "ended", outcome: "failed", error: "The code expired." } as const,
+                  ended: {
+                    kind: "ended",
+                    outcome: "failed",
+                    error: typeof ended === "object" ? ended.refused : "The code expired.",
+                  } as const,
                 }
               : { phase: "running" as const }),
           },
@@ -290,6 +299,11 @@ function gitHubAccounts(signIns: GitHubRow[], extra: Partial<DeviceSignIns> = {}
       ];
       bridge.answer("inf:devices:sign-ins", devices);
       bridge.push("inf:devices:sign-ins", devices);
+    },
+    /** No sign-in is open there any more. */
+    away: () => {
+      bridge.answer("inf:devices:sign-ins", [device([])]);
+      bridge.push("inf:devices:sign-ins", [device([])]);
     },
     done: () => {
       root.unmount();
@@ -335,6 +349,8 @@ test("signing one GitHub account in again on a computer names it and draws its c
   }
 });
 
+const NOT_STARTED = "Work computer is out of reach, so no sign-in started.";
+
 // The captain's ask, "almost every action i take has a delay ... many other interactions
 // throughout the app as well": a press shows at once, and a refusal says why.
 test("adding an account on a computer reads as connecting at the press, and a refusal says why at its foot", async () => {
@@ -347,9 +363,9 @@ test("adding an account on a computer reads as connecting at the press, and a re
     await userEvent.click(chip() as HTMLElement);
     await expect.poll(() => chip()?.textContent).toContain("Connecting");
     expect(chip()?.disabled).toBe(true);
-    refusal.reject(new Error("Work computer is out of reach, so no sign-in started."));
+    refusal.reject(refusedAs("inf:forges:sign-in", NOT_STARTED));
     const problem = await shown('[data-device-forge-problem="work"]');
-    expect(problem.textContent).toBe("Work computer is out of reach, so no sign-in started.");
+    expect(problem.textContent).toBe(NOT_STARTED);
     expect(foot.contains(problem)).toBe(true);
     expect(chip()?.disabled).toBe(false);
   } finally {
@@ -360,28 +376,60 @@ test("adding an account on a computer reads as connecting at the press, and a re
 test("a refused new code for an account whose code ran out says why under its row", async () => {
   const at = gitHubAccounts([OCTO, { ...OCTO_WORK, state: "needs_reauth" }]);
   at.bridge.answer("inf:forges:sign-in", () => {
-    throw new Error("Work computer is out of reach, so no sign-in started.");
+    throw refusedAs("inf:forges:sign-in", NOT_STARTED);
   });
   try {
     const row = await accountRow(WORK_KEY);
-    at.code(WORK_KEY, true);
+    at.code(WORK_KEY, "ran-out");
     await expect.poll(steps).toHaveLength(1);
     await userEvent.click(button(blockOf(row) as HTMLElement, "Get a new code"));
     const problem = await shown('[data-device-forge-problem="work"]');
-    expect(problem.textContent).toBe("Work computer is out of reach, so no sign-in started.");
+    expect(problem.textContent).toBe(NOT_STARTED);
     expect(blockOf(row)?.contains(problem)).toBe(true);
   } finally {
     at.done();
   }
 });
 
+// The first mate's computer ends the step with its refusal and throws it too (`startForge`).
+for (const key of [WORK_KEY, undefined])
+  test(`a refusal its step says is said once, and is gone after Done, ${key ? "under its row" : "at the foot"}`, async () => {
+    const at = gitHubAccounts([OCTO, { ...OCTO_WORK, state: "needs_reauth" }]);
+    at.bridge.answer("inf:forges:sign-in", () => {
+      at.code(key, { refused: NOT_STARTED });
+      throw refusedAs("inf:forges:sign-in", NOT_STARTED);
+    });
+    at.bridge.answer("inf:auth:cancel", () => {
+      at.away();
+      return { ok: true };
+    });
+    const said = () => (document.body.textContent ?? "").split(NOT_STARTED).length - 1;
+    try {
+      const row = await accountRow(WORK_KEY);
+      const place = key
+        ? (blockOf(row) as HTMLElement)
+        : await shown('[data-device-forge-servers="work"]');
+      await userEvent.click(
+        key
+          ? button(row, "Sign in again")
+          : (place.querySelector("[data-forge-chip]") as HTMLElement),
+      );
+      await expect.poll(steps).toHaveLength(1);
+      await afterNextFrame();
+      expect(said()).toBe(1);
+      await userEvent.click(button(place, "Done"));
+      await expect.poll(steps).toHaveLength(0);
+      await afterNextFrame();
+      expect(said()).toBe(0);
+    } finally {
+      at.done();
+    }
+  });
+
 test("a refused sign-out of a computer's account says why under that account's row", async () => {
   const at = gitHubAccounts([OCTO, OCTO_WORK]);
-  // As Electron hands a refusal to the window: wrapped in its method and class names.
   at.bridge.answer("inf:forges:sign-out", () => {
-    throw new Error(
-      "Error invoking remote method 'inf:forges:sign-out': Error: Work computer is out of reach, so nothing was sent.",
-    );
+    throw refusedAs("inf:forges:sign-out", "Work computer is out of reach, so nothing was sent.");
   });
   try {
     const row = await accountRow(WORK_KEY);
