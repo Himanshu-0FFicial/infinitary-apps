@@ -319,7 +319,7 @@ async function draftLinked(
         )
       : undefined;
   const found = await keptInDraft(from.place, linked?.kept ?? [], files, inShared);
-  const named = ({ change }: HeldChange) => input.sharesKept?.includes(keptId(change)) ?? false;
+  const named = ({ change }: HeldChange) => input.sharesKept !== undefined && keptId(change) !== "";
   const held = found.filter((one) => !named(one));
   // Only what this draft holds goes out, so a change named and left out of it stays kept.
   const sharesKept = found.filter(named).map(({ change }) => keptId(change));
