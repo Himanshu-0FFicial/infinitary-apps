@@ -325,8 +325,7 @@ A round is one thing the captain did and what came back: a message and the reply
   A chip shows no path and cannot put text back inline.
   Its icon and words are one button that opens its whole text read-only over the window ("Text waiting to be sent" under "Files").
 - On send the core writes each full paste to the retained overflow folder as `pasted-text-<id>.txt`, using `capWithOverflow` with a forced write (even a short many-line paste).
-  The message carries typed words and the whole paste when a cut notice would be at least as long as the text it replaces.
-  Longer pastes carry the first 2,000 characters and a truncation/pointer line.
+  The message carries typed words, the first 2,000 characters and the existing truncation/pointer line.
   Nothing prunes the files.
 - Only typed words count against the unchanged 20,000-character limit.
   Over the limit: “Too long to send.
@@ -335,7 +334,7 @@ A round is one thing the captain did and what came back: a message and the reply
   Recall restores file chips; a failed send preserves them.
 - The first mate's reads reach only a project's folder,
   never the retained paste file:
-  the app copies the whole paste or its preview and pointer with the message into new work whose call leaves `user_words` out,
+  the app copies the preview and pointer with the message into new work whose call leaves `user_words` out,
   the first mate keeps them verbatim in any `user_words` it writes,
   and it tells the crewmate to read the whole file.
   When characters were cut,
@@ -360,10 +359,7 @@ The task prompt, a card's reply row (both layouts) and a task's Crewmate tab box
 - **Files become chips.**
   A picture is a picture chip (name, size, thumbnail), counted with pasted pictures (25 MB together, 5 MB each).
   A strict UTF-8 text file up to 5 MB is the file chip a long paste makes, with its name (`PastedText.name`): it shares the four-file text allowance with pasted text.
-  Text keeps every byte and line ending;
-  on send the core writes it to the overflow folder as before and the message carries `[attached file: name]`,
-  then either the whole text when a cut notice would be longer,
-  or the first 2,000 characters and the full-text pointer.
+  Text keeps every byte and line ending; on send the core writes it to the overflow folder as before and the message carries `[attached file: name]`, the first 2,000 characters and the full-text pointer.
   Any other file (PDF, office document, archive, binary), as well as text over 5 MB or text that is not strict UTF-8, becomes a file chip (`AttachedFileChip`: document icon, name, size · Ready, Remove), up to 25 MB together per message (`MESSAGE_FILES_MAX_BYTES`), apart from pictures and the four text chips.
   On acceptance the core keeps a copy under `<userData>/attachments/<message id>/` (`keepFiles` in `src/core/attachments.ts`: 0700 folders, 0600 files, digest, temporary-file write) and records it on the ask row's `images_json` as `{ kind: "file", name, path, bytes, sha256 }`.
   The words carry `[attached file: name, size]` and never the original's local path; the first mate's copy adds one served line (`ATTACHED_FILE_FIRSTMATE_HINT` in `src/core/overflow.ts`) saying it cannot open attached files and a crewmate started or steered from the message gets the copy.
@@ -432,9 +428,8 @@ A past card whose home kept no link to its pictures (`carried.sent` absent) name
 ## Files you sent
 
 A file the captain sends — pasted text, a dropped text file, or any kept file (PDF, office document, >5 MB text, etc.) — shows under their words as a row with its name and size, never its text or local path: "Pasted text" for a long paste, the file's own name for a dropped or chosen file, even one named like a paste.
-The first mate and the crewmate read the whole text when it is shorter than a cut notice;
-longer files give them a preview and pointer to the kept copy,
-plus a hint for the first mate to have a crewmate read the whole file before it chooses the work (`withPastedFiles`).
+The first mate and the crewmate read the preview and pointer to the kept copy;
+the first mate gets a hint to have a crewmate read the whole file before it chooses the work (`withPastedFiles`).
 None of that is shown to the captain.
 The record that sent it keeps each file by name and size: a message's ask row beside its pictures (`captain_asks.images_json`), a card line's `card_messages.files_json` (name, size and `pasted` alone, never where the copy lives), a card choice's `carried.sentFiles` and a steer's `files`.
 A view reads them as `SentFile` (`src/shared/attachments.ts`: name, size and `pasted`) on `files`, with the captain's typed words apart on `words`: a card thread's captain line, a past card's carried choice and its conversation round, a message's round, its live `user_turn` and the strip's last turn, and a Crewmate tab line, whose steer keeps their words apart (`typed`), redacted as its text is, so they show however much redaction rewrote the text.

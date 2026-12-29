@@ -148,8 +148,8 @@ export async function removeOverflowFiles(): Promise<unknown[]> {
 /**
  * Materialize pasted and dropped text files only at send, including short
  * many-line pastes. A file that came with a name says it ahead of its
- * text (the name is text, never markup). A cut preview keeps the first
- * 2,000 characters and points at the managed full copy.
+ * preview (the name is text, never markup); the preview is its first 2,000
+ * characters and the pointer is the managed full copy.
  */
 export type MessageFile =
   | {
@@ -273,15 +273,11 @@ export function withPastedFiles(
             ...(name ? {} : { pasted: true as const }),
           }),
       });
-      // Keep the whole text when cutting it would make the message longer.
-      // A short many-line paste still has its full copy and zero-cut pointer.
-      const cut =
+      // A short many-line paste is written to a file too, with nothing cut.
+      const spilled =
         reader === "firstmate" && file.text.length > preview
           ? `${capped}\n${CUT_FILE_FIRSTMATE_HINT}`
           : capped;
-      const spilled =
-        file.text.length > preview && cut.length >= file.text.length ? file.text : cut;
-      // i18n-exempt: served to a model, never shown to a person
       return name ? `[attached file: ${name}]\n${spilled}` : spilled;
     }),
   ]
