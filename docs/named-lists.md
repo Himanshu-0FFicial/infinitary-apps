@@ -50,6 +50,7 @@ A question whose list opens keeps its buttons in view: the board's hold the bott
 These draw every name in one sentence and do not use `namedList.ts` yet:
 
 - a queued task's wait on its board tile and its Tasks row, that row's screen-reader label, and the crew summary a circle shows on hover;
+- a put-off step's status, saying which work brings its card back;
 - the lists in Settings' Secrets and Community, a project's accounts, runbooks and knowledge.
 
 ## On iPhone, iPad and Android
