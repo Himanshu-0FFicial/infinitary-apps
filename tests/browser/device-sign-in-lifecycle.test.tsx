@@ -268,8 +268,8 @@ function gitHubAccounts(signIns: GitHubRow[], extra: Partial<DeviceSignIns> = {}
   root.render(<DeviceForgeRows />);
   return {
     bridge,
-    /** GitHub's code, asked for on that computer, for `signInKey`'s account or a new one. */
-    code: (signInKey?: string) => {
+    /** GitHub's code, asked for on that computer, for `signInKey`'s account or a new one, or one that ran out. */
+    code: (signInKey?: string, ranOut = false) => {
       const devices = [
         device([
           {
@@ -277,9 +277,14 @@ function gitHubAccounts(signIns: GitHubRow[], extra: Partial<DeviceSignIns> = {}
             deviceId: "work",
             providerId: "github.com",
             target: "forge",
-            phase: "running",
             ...(signInKey ? { signInKey } : {}),
-            notice: { ...NOTICE, expiresAt: Date.now() + 900_000 },
+            notice: { ...NOTICE, expiresAt: Date.now() + (ranOut ? -1000 : 900_000) },
+            ...(ranOut
+              ? {
+                  phase: "ended" as const,
+                  ended: { kind: "ended", outcome: "failed", error: "The code expired." } as const,
+                }
+              : { phase: "running" as const }),
           },
         ]),
       ];
@@ -325,6 +330,46 @@ test("signing one GitHub account in again on a computer names it and draws its c
     at.code(WORK_KEY);
     await expect.poll(steps).toHaveLength(1);
     expect(blockOf(row)?.contains(steps()[0] as Element)).toBe(true);
+  } finally {
+    at.done();
+  }
+});
+
+// The captain's ask, "almost every action i take has a delay ... many other interactions
+// throughout the app as well": a press shows at once, and a refusal says why.
+test("adding an account on a computer reads as connecting at the press, and a refusal says why at its foot", async () => {
+  const at = gitHubAccounts([OCTO]);
+  const refusal = Promise.withResolvers<never>();
+  at.bridge.answer("inf:forges:sign-in", () => refusal.promise);
+  try {
+    const foot = await shown('[data-device-forge-servers="work"]');
+    const chip = () => foot.querySelector<HTMLButtonElement>("[data-forge-chip]");
+    await userEvent.click(chip() as HTMLElement);
+    await expect.poll(() => chip()?.textContent).toContain("Connecting");
+    expect(chip()?.disabled).toBe(true);
+    refusal.reject(new Error("Work computer is out of reach, so no sign-in started."));
+    const problem = await shown('[data-device-forge-problem="work"]');
+    expect(problem.textContent).toBe("Work computer is out of reach, so no sign-in started.");
+    expect(foot.contains(problem)).toBe(true);
+    expect(chip()?.disabled).toBe(false);
+  } finally {
+    at.done();
+  }
+});
+
+test("a refused new code for an account whose code ran out says why under its row", async () => {
+  const at = gitHubAccounts([OCTO, { ...OCTO_WORK, state: "needs_reauth" }]);
+  at.bridge.answer("inf:forges:sign-in", () => {
+    throw new Error("Work computer is out of reach, so no sign-in started.");
+  });
+  try {
+    const row = await accountRow(WORK_KEY);
+    at.code(WORK_KEY, true);
+    await expect.poll(steps).toHaveLength(1);
+    await userEvent.click(button(blockOf(row) as HTMLElement, "Get a new code"));
+    const problem = await shown('[data-device-forge-problem="work"]');
+    expect(problem.textContent).toBe("Work computer is out of reach, so no sign-in started.");
+    expect(blockOf(row)?.contains(problem)).toBe(true);
   } finally {
     at.done();
   }
