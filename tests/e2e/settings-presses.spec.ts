@@ -12,7 +12,7 @@ import { seedProject } from "./projectSeed";
 import { projectLine } from "./projects";
 import { seedQuotaFixture } from "./quotaFixtures";
 import { settingRow, settingsSection } from "./settings";
-import { HOME_NAME, inReach, type LinkSpeed, timesBack, twoComputers } from "./twoComputers";
+import { HOME_NAME, type LinkSpeed, timesBack, twoComputers } from "./twoComputers";
 import { pressKey } from "./windowKeys";
 
 /**
@@ -169,6 +169,15 @@ const book = (page: Page, id: string) => settingRow(page, `runbook-${id}`);
 const bookSwitch = (page: Page, id: string) => book(page, id).getByRole("switch");
 const tagRow = (page: Page, name: string) =>
   page.locator("[data-project-tag]").filter({ hasText: name });
+
+/** Settings covers the line that names the other computer, so its reach is asked, not read. */
+const contact = (page: Page) =>
+  page.evaluate(async () => {
+    const mac = await window.infinitary.devices.thisMac();
+    return mac.role === "view" ? mac.contact : mac.role;
+  });
+const backInReach = (page: Page) =>
+  expect.poll(() => contact(page), { timeout: 30_000 }).toBe("in-reach");
 
 /** What the first mate's computer holds, asked on it. */
 const atHome = (home: LaunchedApp) =>
@@ -339,7 +348,7 @@ test("a change that was not made goes back with the words beside it, and nothing
       link.cut();
       link.release();
       await expect.poll(() => timesBack(page), { timeout: 30_000 }).toBeGreaterThan(back);
-      await inReach(page);
+      await backInReach(page);
       await expect(costLimit(page)).toBeChecked({ checked: !was });
       await expect(settingRow(page, "cost-limit").getByRole("alert")).toHaveCount(0);
       expect((await atHome(two.home)).costLimit).toBe(!was);
@@ -368,15 +377,12 @@ test("a change that was not made goes back with the words beside it, and nothing
     await test.step("out of reach, a press is refused beside the switch, and nothing lands afterwards", async () => {
       const [, second] = (await atHome(two.home)).books as [boolean, boolean];
       await two.without(async () => {
-        await expect(page.locator("[data-remote-control]")).toHaveAttribute(
-          "data-freshness",
-          "out-of-reach",
-        );
+        await expect.poll(() => contact(page), { timeout: 30_000 }).toMatch(/^(lost|closed)$/);
         await bookSwitch(page, SECOND_BOOK).click();
         await expect(book(page, SECOND_BOOK)).toContainText(HOME_NAME);
         await expect(bookSwitch(page, SECOND_BOOK)).toBeChecked({ checked: second });
       });
-      await inReach(page);
+      await backInReach(page);
       await expect(bookSwitch(page, SECOND_BOOK)).toBeChecked({ checked: second });
       expect((await atHome(two.home)).books[1]).toBe(second);
     });
