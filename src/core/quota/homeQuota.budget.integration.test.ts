@@ -67,7 +67,7 @@ async function home(
       ...(cost ? { cost } : {}),
     })),
   });
-  await world.vault.customCheck(draft.draftId ?? "", MODEL);
+  for (const model of [MODEL, ...more]) await world.vault.customCheck(draft.draftId ?? "", model);
   const account = await world.vault.customSave(draft.draftId ?? "", false);
   return {
     vault: world.vault,

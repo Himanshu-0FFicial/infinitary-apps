@@ -43,7 +43,7 @@ function inView(selector: string): boolean {
 test("opening the tasks a drop leaves waiting keeps Cancel and Drop task in view", async () => {
   const home = await seededHome({ dropped: DROPPED, waiting: WAITING });
   const board = presentBoard(home["inf:tasks:board"] as TaskBoard, []);
-  const detailOf = home["inf:tasks:detail"] as (id: string) => Promise<TaskDetail>;
+  const detailOf = home["inf:tasks:detail"] as (id: string) => TaskDetail;
   mountBoard(board, { height: 560, detailOf });
   await userEvent.click(await shown('[data-board-more="dropped"] button'));
   await userEvent.click(await shown('[data-menu-item="drop"]'));
