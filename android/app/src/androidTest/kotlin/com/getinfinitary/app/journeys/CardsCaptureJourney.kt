@@ -50,11 +50,7 @@ class CardsCaptureJourney : CardBodyJourney() {
             step("The project's own capture journey, each look as it checks the row")
             cardUsesTheCameraAndMicrophone()
             showCard(GAME)
-            inCall("fresh")
-            inCall("after leaving the app") { device.pressHome(); waitForStop(); bringBack(); quiet() }
-            inCall("the card captures first, then the call starts", first = true)
-            clipInCall()
-            otherAppInCall()
+            endings()
             assertTrue("A call did not stand while a card captured: $missed", missed.isEmpty())
         } finally {
             keep("transcript.txt", lines.joinToString("\n").toByteArray())
