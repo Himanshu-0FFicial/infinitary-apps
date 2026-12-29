@@ -58,7 +58,7 @@ describe("a list named in a sentence", () => {
           if (counted === 0) expect(line.rows, `${language} ${count}`).toBeUndefined();
           else {
             const said = names.reduce((text, name) => text.replace(name, ""), line.text);
-            if (counted > 2) expect(said, `${language} ${count}`).toContain(formatNumber(counted));
+            expect(said, `${language} ${count}`).toContain(formatNumber(counted));
             expect(line.rows, `${language} ${count}`).toEqual(names);
           }
         }
