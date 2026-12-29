@@ -221,7 +221,7 @@ test("a change in Settings shows before the link carries it, and is saved once i
   };
   try {
     await test.step("a switch pressed three times and a choice made between them all show, and are saved in order", async () => {
-      await open(page, "general");
+      await open(page, "subscriptions");
       await expect(costLimit(page)).toBeEnabled();
       const was = await costLimit(page).isChecked();
       const points = await summaryPoint(page)
@@ -329,7 +329,7 @@ test("a change that was not made goes back with the words beside it, and nothing
     });
 
     await test.step("a change whose answer was lost stays, and says nothing", async () => {
-      await open(page, "general");
+      await open(page, "subscriptions");
       await expect(costLimit(page)).toBeEnabled();
       const was = await costLimit(page).isChecked();
       link.hold("from the home");
@@ -446,7 +446,7 @@ test("a press in Settings shows within a tenth of a second on a distant link", {
     };
     const before = await atHome(home);
     for (let round = 0; round < ROUNDS; round++) {
-      await open(page, "general");
+      await open(page, "subscriptions");
       await expect(costLimit(page)).toBeEnabled();
       const limit = costLimit(page);
       await time("cost limit, mouse", limit, "aria-checked", () => limit.click());
