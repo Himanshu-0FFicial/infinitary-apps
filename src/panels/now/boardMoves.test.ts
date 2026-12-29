@@ -328,9 +328,7 @@ describe("a tile's ⋯ menu", () => {
     expect(move(waits, "working")).toEqual({
       kind: "ask",
       op: "start-anyway",
-      lines: [
-        { text: "Kun's Mac mini is low on memory. Starting this task can slow it down." },
-      ],
+      lines: [{ text: "Kun's Mac mini is low on memory. Starting this task can slow it down." }],
       confirm: "Start now",
     });
   });
