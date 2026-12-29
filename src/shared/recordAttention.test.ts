@@ -436,7 +436,7 @@ describe("the record's attention sentence", () => {
 
   // The ask: a long Waiting on line shows a few and a count, and opens to one per row
   // (docs/named-lists.md). A start time or an allowance is never lost among the tasks.
-  it("names three of a long line of tasks and counts the rest, with every wait as a row", () => {
+  it("names three of a long line of tasks and counts the rest, opening only the list it cut", () => {
     const blockedBy = [41, 42, 43, 44, 45].map((at) => `WEB-${at}`);
     expect(say(task({ blockedBy }))).toMatchObject({
       title: "Waiting on WEB-41, WEB-42, WEB-43 and 2 more",
@@ -461,11 +461,11 @@ describe("the record's attention sentence", () => {
     expect(said?.title).toMatch(
       /^Waiting on WEB-41, WEB-42, WEB-43 and 2 more; Scheduled start · start time was due /,
     );
-    expect(said?.rows).toHaveLength(6);
+    // Three named and 2 more are the five rows; the start time was told whole, so it is no row.
+    expect(said?.rows).toHaveLength(5);
     blockedBy.forEach((key, at) => {
-      expect(said?.rows?.[at]).toMatch(new RegExp(`^Waiting on ${key} · wait recorded `));
+      expect(said?.rows?.[at]).toMatch(new RegExp(`^${key} · wait recorded `));
     });
-    expect(said?.rows?.[5]).toMatch(/^Scheduled start · /);
     expect(say(task({ blockedBy: blockedBy.slice(0, 3) }))).not.toHaveProperty("rows");
   });
 

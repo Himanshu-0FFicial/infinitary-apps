@@ -24,7 +24,7 @@ A wait in that line is worded in two places:
   which read as the phone's `phoneRecordWait*` messages do.
 
 More waits than a sentence names read as three tasks and how many more,
-with every wait whole as a row under it (`waitsLine`, `docs/named-lists.md`).
+with each list it cut opening whole, a row to a wait, under it (`waitsLine`, `docs/named-lists.md`).
 
 A failed task's problem (`problem`,
 `problemOf` in `src/core/tasks/taskDetail.ts`) reads in the language the core speaks where its line is a catalog message,
