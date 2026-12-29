@@ -354,7 +354,7 @@
     {
       "from": "settings",
       "to": "app",
-      "why": "reads the store and key hints"
+      "why": "reads the store and key hints, and holds its presses on the press ledger"
     },
     {
       "from": "settings",
@@ -819,19 +819,19 @@
         {
           "from": "sent",
           "to": "over",
-          "why": "it is refused and the card comes back, or a list already shows it",
+          "why": "it is refused and the card or the control goes back, or a list already shows it",
           "by": "app"
         },
         {
           "from": "accepted",
           "to": "over",
-          "why": "a list shows it, or 15 seconds pass",
+          "why": "a list shows it, 15 seconds pass, or a saved setting's own answer carries it",
           "by": "app"
         },
         {
           "from": "lost",
           "to": "over",
-          "why": "a list read since shows it, or brings the card back",
+          "why": "a list or a saved view read since shows it, or puts it back",
           "by": "app"
         }
       ]

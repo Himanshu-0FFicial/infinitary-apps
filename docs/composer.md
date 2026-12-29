@@ -556,6 +556,7 @@ such as adding a project,
 so every window and phone is told when that work's save is not confirmed.
 Settings has no message box, so there the line stands at the foot of the window (`SettingsSaveNotice`),
 as it does on each page of the phone layout that covers the message box (`PhoneSaveNotice`).
+So does the line that says why a change was not made once the part of Settings it was made in was left.
 It stays until it is dismissed or another line takes its place, and a phone says it in its change notice.
 
 ## Interrupting your first mate

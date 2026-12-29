@@ -878,6 +878,8 @@ Catching up changes nothing about what is refused: changes are on as soon as the
   Your words stay here until MacBook Pro is back." under it.
   The words stay; nothing is queued, and nothing is sent later.
   The notice goes when changes are on again.
+  A Settings control pressed then keeps its value and says why beside it, until changes are on again;
+  one pressed before a drop whose change had not left goes back, and says it was not sent.
 
 ## Your own styles and themes
 
