@@ -21,6 +21,7 @@ import type { Forge } from "../forge";
 import { repairFiled, repairSettled } from "./asks";
 import type { BatchesOptions } from "./batches";
 import type { Combined, pushBatch } from "./combine";
+import { wentUp } from "./goesUp";
 import {
   approvalRefused,
   clearMemberRefusal,
@@ -308,7 +309,8 @@ export async function declarePassedAnswer(
       }),
       passed: { head, checks },
     };
-    const passed = { ...record, repairSet: nextRs };
+    // The declared pass is what the batch waits on now: a combine asked earlier would push over it.
+    const passed = wentUp({ ...record, repairSet: nextRs });
     const next = by ? repaired(passed, by) : passed;
     return declareFix ? declared(next, declareFix, at) : next;
   };
@@ -434,7 +436,8 @@ export async function answerHeldBatch(
       repoId,
       declareFix
         ? (() => {
-            const withFix = declared(next, declareFix, at);
+            // Held for its fix: a combine asked earlier would push the batch without it.
+            const withFix = declared(wentUp(next), declareFix, at);
             return withFix.repairSet
               ? { ...withFix, repairSet: { ...withFix.repairSet, awaits: declareFix } }
               : withFix;

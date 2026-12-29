@@ -199,6 +199,86 @@ describe("a write while an answer to a held batch combines it", () => {
   });
 });
 
+const FIX = "t-fix";
+
+describe("a later answer while Try again combines", () => {
+  it("ends Try again's combine when a send-back declares its own fix, so the batch waits for that fix", async () => {
+    const home = await held();
+    const { head } = home.open();
+    const pushes = home.heard.pushes.length;
+    const letGo = home.slowRead("combine");
+    const tried = heard(home.batches.answer(REPO, { action: "try-again", head }));
+    await settle();
+    expect(home.record().goesUp).toMatchObject({ join: "retry", head });
+
+    const sent = heard(
+      home.batches.answer(
+        REPO,
+        { action: "send-back", head, changes: [{ taskId: EXPORT.taskId, reason: "fails" }] },
+        FIX,
+        FIX,
+      ),
+    );
+    await settle();
+    expect(sent).toEqual({ value: undefined, done: true });
+    expect(home.record().goesUp).toBeUndefined();
+    expect(home.record().repairSet?.awaits).toBe(FIX);
+
+    letGo();
+    await settle();
+    await home.pass();
+    expect(tried.done).toBe(true);
+    expect(home.heard.pushes).toHaveLength(pushes);
+    expect(home.open().hold?.head).toBe(head);
+    expect(home.record().repairSet?.awaits).toBe(FIX);
+  });
+
+  it("ends Try again's combine when a repair declares the held version passed, so that version is not pushed over", async () => {
+    const home = await held();
+    const { head } = home.open();
+    const pushes = home.heard.pushes.length;
+    const letGo = home.slowRead("combine");
+    const tried = heard(home.batches.answer(REPO, { action: "try-again", head }));
+    await settle();
+
+    const declared = heard(home.batches.declarePassed(REPO, head));
+    await settle();
+    expect(declared).toEqual({ value: undefined, done: true });
+    expect(home.record().goesUp).toBeUndefined();
+    expect(home.record().repairSet?.passed).toMatchObject({ head, checks: ["build"] });
+
+    letGo();
+    await settle();
+    await home.pass();
+    expect(tried.done).toBe(true);
+    expect(home.heard.pushes).toHaveLength(pushes);
+    expect(home.record().repairSet?.passed?.head).toBe(head);
+  });
+
+  it("records a repair's fix declaration at once while Try again combines, and Try again still goes up", async () => {
+    const home = await held();
+    const { head } = home.open();
+    const pushes = home.heard.pushes.length;
+    const letGo = home.slowRead("combine");
+    const tried = heard(home.batches.answer(REPO, { action: "try-again", head }));
+    await settle();
+
+    const declared = heard(home.batches.declareFix(REPO, FIX));
+    await settle();
+    expect(declared).toEqual({ value: undefined, done: true });
+    expect(tried.done).toBe(false);
+    expect(home.record().repairSet?.fixes).toMatchObject([{ taskId: FIX }]);
+
+    letGo();
+    await settle();
+    await home.pass();
+    expect(tried).toEqual({ value: undefined, done: true });
+    expect(home.heard.pushes).toHaveLength(pushes + 1);
+    expect(home.open().hold).toBeUndefined();
+    expect(home.record().goesUp).toBeUndefined();
+  });
+});
+
 describe("what goes up after the app closed", () => {
   it("carries out Try again on the next pass when its combine was cut before the push", async () => {
     const home = await held();
@@ -236,6 +316,24 @@ describe("what goes up after the app closed", () => {
     expect(home.open().branch).not.toBe(branch);
     expect(home.members()).toEqual([PARSER.taskId]);
     expect(home.record().line).toMatchObject([{ taskId: LEGEND.taskId }]);
+    expect(home.record().goesUp).toBeUndefined();
+  });
+
+  it("keeps Try again for the next pass when the host refuses its push", async () => {
+    const home = await held();
+    const { head, branch } = home.open();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    home.refusePushes("remote: This branch is locked.");
+    await expect(home.batches.answer(REPO, { action: "try-again", head })).rejects.toThrow();
+    expect(home.record().pushing).toBeUndefined();
+    expect(home.record().goesUp).toMatchObject({ join: "retry", head });
+
+    home.refusePushes(undefined);
+    const pushes = home.heard.pushes.length;
+    await home.pass();
+    expect(home.heard.pushes).toHaveLength(pushes + 1);
+    expect(home.open().branch).toBe(branch);
+    expect(home.open().hold).toBeUndefined();
     expect(home.record().goesUp).toBeUndefined();
   });
 });

@@ -2300,11 +2300,16 @@ the same save records what goes up again (`BatchRecord.goesUp`):
 the held batch at the version answered,
 or the closed batch's own changes.
 The combine then runs as a job, which offers its turn while it reads and starts over from the record as a pass does, and the answer waits for that job to end (`Batches.goingUp`).
-A pass carries out a mark it finds first thing (`Batches.goUp`), so a combine the app closed in the middle of, or one whose git work failed, goes up at the next pass.
-The save that records its push ends the mark,
+A pass carries out a mark it finds once it has read the open batch (`Batches.goUp`),
+so a combine the app closed in the middle of,
+or one whose git work or push failed,
+goes up at the next pass,
+and a batch merged or closed by hand meanwhile is seen first.
+The save that records its push's result ends the mark (`combined`),
 and so does a combine that pushes nothing or a record that no longer answers it,
 such as a held batch whose checks passed on a rerun meanwhile,
 or a batch Start now formed.
+A later answer that holds the batch for something else ends it too: a send-back that declares its own fix, or a repair that declares the held version passed.
 A story confirmed for a change the record names nowhere (in line, in the open batch, left out, sent back, told to rebuild or in a declared fix) has nothing there to revise, so it takes no turn and `open_change` answers while a pass runs, unless a write asked earlier for the same task, such as its approval, still waits or runs (`namesChange`, `BatchTurns.writing`).
 That reading is of the saved record, so a turn never saves the line without a change it only leaves waiting: Try again on a paused project's merge names the rest of the line to its combine instead (`holdBack` in `Batches.recombine`), and those changes stay in line, listed as waiting, while it runs.
 A pass asked while another waits joins it, so a project has at most one pass waiting, and that pass moves behind work asked since (`BatchTurns.pass`).
@@ -2337,7 +2342,15 @@ That hold carries `unconfirmed` (`BatchHold.unconfirmed`, passed on in `batches.
 A merge the host still reads as running waits, with no hold and no time limit of the app's own, since Bitbucket reads an unknown or expired reference as pending too and the app cannot tell a slow merge from one that never ends; GitHub's result ends that wait for it 24 hours after its last update, when its 404 holds the batch as not confirmed.
 The first pass that reads it so keeps when (`OpenBatch.unconfirmed.pending`), says it once on the Activity feed (`BATCH_WORDS.mergeRunning`), and from then Settings → Projects shows the wait under "Where changes go", with its pull request and Try again (`mergeWait`, `BatchWaitPanel`), so a merge that never ends cannot hold the project's line in silence.
 Try again first reads the pull request as a pass does, so a merge that finished or was queued meanwhile is followed as it is, and one the host says failed meanwhile holds the batch at that version, which Try again then combines again on the same pull request as on any hold.
-A merge still read as running may yet finish, and a host whose merge names no version merges whatever its branch holds then, so Try again never puts a new version on that pull request: it closes it (Bitbucket declines it), reads it again, keeps it as closed among the batches that ended, deletes its branch and combines its changes with the line on a new branch and pull request (`BatchMerges.replaceWaited`, `src/core/batches/merge.ts`).
+A merge still read as running may yet finish,
+and a host whose merge names no version merges whatever its branch holds then,
+so Try again never puts a new version on that pull request:
+it closes it (Bitbucket declines it),
+reads it again,
+keeps it as closed among the batches that ended,
+deletes its branch and combines its changes with the line on a new branch and pull request:
+`BatchMerges.replaceWaited` (`src/core/batches/merge.ts`) closes it and saves what goes up again,
+and `Batches.goUp` combines it.
 The Activity feed then says only that the new pull request formed, never that the closed one's checks run again.
 A close the host refused or did not take keeps the wait, and Settings says the merge may still finish (`BATCH_WORDS.stillOpen`); a merge that finished as the close was asked is recorded as merged; the first merge is never sent again.
 No pass puts a new version on that pull request either.

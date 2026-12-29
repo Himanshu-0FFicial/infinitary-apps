@@ -983,8 +983,6 @@ export class Batches {
       record = this.record(repoId);
     }
     if (record.pushing) record = await resumePush(this.pushes, repo, record);
-    // Asked for before the app closed, or before this pass started over.
-    if (record.goesUp) record = await this.goUp(repo, record);
     lap("asks");
     // Only a line with an ordinary change and a batch version to build on waits on git here.
     if (
@@ -1001,7 +999,8 @@ export class Batches {
       record = await this.unnamedBases.mark(repo, record, "pass");
     lap("rebuilt");
     if (record.open) record = await this.follow(repo, record);
-    // Its reading closed a batch to replace a merge the host waited on (`replaceWaited`).
+    // After the reading, so a batch merged or closed by hand, or passed on a rerun, ends what was
+    // asked instead of a failing combine hiding it; this also carries what `replaceWaited` asked.
     if (record.goesUp) record = await this.goUp(repo, record);
     // Before the line's own work below, which a long line keeps busy for minutes.
     await startDeclaredTrial(this.trials, repoId);
@@ -1519,12 +1518,7 @@ export class Batches {
       return this.record(repo.id);
     // The base this combine verified for a declared fix is kept before the push, which may
     // never come back: it joins the saved record alone, whose hold and version stay as they were.
-    // Once its push is on the record, nothing else is asked to go up (`goUp`).
-    const {
-      pushing: _earlier,
-      goesUp: _goesUp,
-      ...based
-    } = withBases(this.record(repo.id), result);
+    const { pushing: _earlier, ...based } = withBases(this.record(repo.id), result);
     const pushing = result.members.length
       ? pushingOf(result, {
           branch,

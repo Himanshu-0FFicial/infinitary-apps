@@ -711,7 +711,8 @@ export type BatchPushing = z.infer<typeof batchPushingSchema>;
  * batch, or the batch whose pull request was closed to replace a merge the host waited on, whose
  * `members` go up again. Saved with the answer that asked for it, so the combine can offer its
  * turn and start over, and the next pass still carries it out after the app closed. The save
- * that records the push ends it (`pushing`). An older app drops it.
+ * that records the push's result ends it (`combined`), as does a later answer that holds the
+ * batch for a fix or a declared pass. An older app drops it.
  */
 export const batchGoesUpSchema = z.object({
   join: z.enum(["retry", "fixes", "line"]),
