@@ -27,27 +27,36 @@ extension PhoneJourney {
         app.launchEnvironment["INFINITARY_TEST_CAPTURE_DEVICES"] = "1"
         app.launchEnvironment["INFINITARY_TEST_CARD_ROW_PROBE"] = "1"
         try await launchJoined()
-        labStep("A long card, read partway down")
-        let long = try await home("lab-long")
+        labStep("A long card that captures")
+        let long = try await home("lab-long-asks")
         let title = try XCTUnwrap(long["title"] as? String)
         showCard(title); waitForShownBodyRevealed()
-        app.scrollViews["card-scroll"].swipeUp(); app.scrollViews["card-scroll"].swipeUp()
-        let line = app.webViews.staticTexts["Line 1 of the long card"].firstMatch
-        XCTAssertFalse(line.isHittable, "The card is not read partway down: \(app.debugDescription)")
-        labLines.append("  line 1 in view: \(line.isHittable)")
-        picture("lab-long-read")
-        labStep("It is revised, and the new version asks as it loads")
-        _ = try await home("lab-long-asks")
-        labAsks(); captureSays("early: waiting")
-        let allow = app.buttons["capture-allow"]
-        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in allow.isHittable }, object: nil, timeout: 10), .completed, "The ask is out of sight: \(app.debugDescription)")
-        try await staysTrue(4, "The ask left the view") { allow.isHittable }
-        labLines.append("  Allow at \(allow.frame), pressable \(allow.isHittable)"); labLook()
-        picture("lab-long-asks")
-        labStep("Press Allow")
-        tapOnPhone(allow)
-        try labSystemAllow(); captureSays("early: opened"); labLook()
-        tapOnPhone(app.buttons["capture-stop-button"]); captureIsOver(told: false)
+        tapOnPhone(app.buttons["capture-allow"])
+        try labSystemAllow(); captureSays("early: opened")
+        captureOn("Microphone on"); labPlace("on")
+        let leaves = app.windows.firstMatch.frame.width < 600
+        labStep("Read down in small drags until the top bar leaves, the row still in view")
+        let count = app.staticTexts["card-head-count"]
+        for n in 1...6 where !count.exists { labDrag(-34); labPlace("drag \(n)") }
+        XCTAssertEqual(count.waitForPresence(timeout: 2), leaves, "The bar's leaving is not this window's rule: \(app.debugDescription)")
+        picture("lab-bar-aside")
+        if leaves {
+            labStep("A tap on the card's head brings the bar back")
+            chromeBackOnPhone(in: app)
+        } else {
+            labStep("A window this wide keeps its bar: read back up")
+            for _ in 1...6 { labDrag(34) }
+        }
+        labPlace("the bar is there"); captureOn("Microphone on"); picture("lab-bar-returned")
+        labStep("Read on until the row is out of sight, then bring the bar back")
+        app.scrollViews["card-scroll"].swipeUp()
+        let chip = app.descendants(matching: .any).matching(identifier: "capture-chip").firstMatch
+        XCTAssertTrue(chip.waitForPresence(timeout: 5), "No small sign: \(app.debugDescription)")
+        XCTAssertEqual(count.waitForPresence(timeout: 2), leaves, app.debugDescription)
+        labPlace("read on"); picture("lab-bar-aside-sign")
+        if leaves { chromeBackOnPhone(in: app); labPlace("the bar is back"); picture("lab-bar-returned-sign") }
+        XCTAssertTrue(chip.exists, "The small sign left: \(app.debugDescription)")
+        tapOnPhone(app.buttons["capture-chip-stop"]); captureIsOver(told: false)
         labStep("The walk ended")
     }
 
@@ -70,6 +79,12 @@ extension PhoneJourney {
         XCUIDevice.shared.press(.home)
         XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in self.app.state != .runningForeground }, object: nil, timeout: 10), .completed)
         app.activate()
+    }
+
+    /// A slow drag that holds at its end, so it never counts as a flick.
+    private func labDrag(_ by: CGFloat) {
+        let from = app.scrollViews["card-scroll"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: by)), withVelocity: 120, thenHoldForDuration: 0.4)
     }
 
     private func labPlace(_ when: String) {
