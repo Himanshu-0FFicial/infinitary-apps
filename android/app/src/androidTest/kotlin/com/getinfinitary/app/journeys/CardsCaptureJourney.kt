@@ -47,12 +47,37 @@ class CardsCaptureJourney : CardBodyJourney() {
     // The live walk, on this temporary branch alone.
     @Test fun liveWalk() {
         try {
-            step("The project's own capture journey, each look as it checks the row")
-            cardUsesTheCameraAndMicrophone()
-            endings()
+            revisedPartwayDown()
         } finally {
             keep("transcript.txt", lines.joinToString("\n").toByteArray())
         }
+    }
+
+    private fun revisedPartwayDown() {
+        launchFresh()
+        join()
+        step("A long card, read partway down")
+        showCard(home("lab-long").getString("title"))
+        says("Line 1 of the long card")
+        val (across, tall) = device.displayWidth / 2 to device.displayHeight
+        repeat(2) { device.swipe(across, tall * 3 / 4, across, tall / 4, 30); CardNodes.awaitSettled() }
+        shot("long-read")
+        step("It is revised, and the new version asks as it loads")
+        home("lab-long-asks")
+        asks()
+        says("early: waiting")
+        CardNodes.staysTrue(4_000, "The ask left the view") { exists(ALLOW) }
+        lines += "  Allow at ${requireVisible(ALLOW, "Allow").visibleBounds} of ${device.displayWidth} by ${device.displayHeight}"
+        look()
+        shot("long-asks")
+        step("Press Allow")
+        tap(ALLOW)
+        requireVisible(By.res(SYSTEM_ALLOW), "Android's question", 20_000).tapWhenStill()
+        says("early: opened")
+        look()
+        tap(STOP)
+        over(told = false)
+        step("The walk ended")
     }
 
     private fun walk() {

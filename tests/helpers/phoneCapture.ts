@@ -84,6 +84,7 @@ const PLAYER = `<p>A picture and a tone, played by this card's own button.</p>
   });
 </script>`;
 
+const LONG = Array.from({ length: 60 }, (_, n) => `<p>Line ${n + 1} of the long card</p>`).join("");
 const LAB = `<p>Tries to get past the app, then uses the camera as a card may.</p>
 <p><label>Key <select name="scale" id="scale"><option value="">Choose</option><option>Major</option><option>Minor</option></select></label></p>
 <p><button id="open" type="button">Open the camera</button> <button id="press" type="button">Send with my press</button> <button id="made" type="button">Open a made-up link</button></p>
@@ -191,6 +192,11 @@ export function phoneCapture(core: Core, cardRequests: { channel: string; args: 
           core.services.supervisor.cards.closeOut({ kind: "firstmate" }, "turn-end");
           return { title };
         }
+        case "POST lab-long":
+          allowSimulatorMicrophone();
+          return add("capture-long", "Read a long card", LONG);
+        case "POST lab-long-asks":
+          return add("capture-long", "Read a long card", EARLY + LONG);
         case "POST lab-first":
           allowSimulatorMicrophone();
           for (const card of core.services.supervisor.cards.snapshot())

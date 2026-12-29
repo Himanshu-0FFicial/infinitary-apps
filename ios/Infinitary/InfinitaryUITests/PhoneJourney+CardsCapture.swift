@@ -22,6 +22,40 @@ extension PhoneJourney {
             let kept = XCTAttachment(string: labLines.joined(separator: "\n"))
             kept.name = "transcript"; kept.lifetime = .keepAlways; add(kept)
         }
+        app.resetAuthorizationStatus(for: .camera)
+        app.resetAuthorizationStatus(for: .microphone)
+        app.launchEnvironment["INFINITARY_TEST_CAPTURE_DEVICES"] = "1"
+        app.launchEnvironment["INFINITARY_TEST_CARD_ROW_PROBE"] = "1"
+        try await launchJoined()
+        labStep("A long card, read partway down")
+        let title = try XCTUnwrap(try await home("lab-long")["title"] as? String)
+        showCard(title); waitForShownBodyRevealed()
+        app.scrollViews["card-scroll"].swipeUp(); app.scrollViews["card-scroll"].swipeUp()
+        let line = app.webViews.staticTexts["Line 1 of the long card"].firstMatch
+        XCTAssertFalse(line.isHittable, "The card is not read partway down: \(app.debugDescription)")
+        labLines.append("  line 1 in view: \(line.isHittable)")
+        picture("lab-long-read")
+        labStep("It is revised, and the new version asks as it loads")
+        _ = try await home("lab-long-asks")
+        labAsks(); captureSays("early: waiting")
+        let allow = app.buttons["capture-allow"]
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in allow.isHittable }, object: nil, timeout: 10), .completed, "The ask is out of sight: \(app.debugDescription)")
+        try await staysTrue(4, "The ask left the view") { allow.isHittable }
+        labLines.append("  Allow at \(allow.frame), pressable \(allow.isHittable)"); labLook()
+        picture("lab-long-asks")
+        labStep("Press Allow")
+        tapOnPhone(allow)
+        try labSystemAllow(); captureSays("early: opened"); labLook()
+        tapOnPhone(app.buttons["capture-stop-button"]); captureIsOver(told: false)
+        labStep("The walk ended")
+    }
+
+    func labSecondHalf() async throws {
+        labLines = []
+        addTeardownBlock { @MainActor [self] in
+            let kept = XCTAttachment(string: labLines.joined(separator: "\n"))
+            kept.name = "transcript"; kept.lifetime = .keepAlways; add(kept)
+        }
         labStep("The project's own capture journey, each look as it checks the row")
         try await captureJourney()
         try await captureEndings()
