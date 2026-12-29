@@ -70,14 +70,15 @@ async function play(sequence: readonly Event[]): Promise<string[]> {
   const pushes = home.heard.pushes.length;
   let letGo = home.slowRead("combine");
   let cuts = 0;
-  const answers: { answer: Answer; out: { done: boolean; value?: unknown } }[] = [];
+  let restarts = 0;
+  const answers: { answer: Answer; app: number; out: { done: boolean; value?: unknown } }[] = [];
   const ask = (answer: Answer, asked: Promise<unknown>) => {
     const out: { done: boolean; value?: unknown } = { done: false };
     asked.then(
       (value) => Object.assign(out, { done: true, value }),
       () => Object.assign(out, { done: true }),
     );
-    answers.push({ answer, out });
+    answers.push({ answer, app: restarts, out });
   };
   const sendBack = {
     action: "send-back" as const,
@@ -115,6 +116,7 @@ async function play(sequence: readonly Event[]): Promise<string[]> {
         break;
       case "restart":
         letGo();
+        restarts += 1;
         await home.restart().catch(() => {});
         letGo = home.slowRead("combine");
         break;
@@ -126,9 +128,13 @@ async function play(sequence: readonly Event[]): Promise<string[]> {
   for (let pass = 0; pass <= sequence.length + 2; pass++) await home.pass().catch(() => {});
   for (let hop = 0; hop < 5; hop++) await settle();
 
-  // A refusal is the only answer that resolves to words; any other was taken.
+  // Answered once everything settled: a refusal in words, anything else taken. An answer the app
+  // closed on before it was heard may or may not have been saved, so no order is judged by it.
+  const unheard = answers.filter(({ out }) => !out.done);
+  if (unheard.some(({ app }) => app === restarts))
+    broken.push(`2: ${unheard[0]?.answer} was never answered`);
   const taken = answers
-    .filter(({ out }) => !(out.done && out.value !== undefined))
+    .filter(({ out }) => out.done && out.value === undefined)
     .map(({ answer }) => answer);
   const last = taken.at(-1);
   const sentBack = taken.some((answer) => answer.startsWith("send-back"));
@@ -136,6 +142,10 @@ async function play(sequence: readonly Event[]): Promise<string[]> {
   const goesUp = last === "try-again" || (last === "send-back" && !awaitsFix);
   const went = home.heard.pushes.length - pushes;
   if (went > 1) broken.push(`2: it went up ${went} times`);
+  if (unheard.length) {
+    if (home.record().goesUp) broken.push("3: a combine is still asked for");
+    return broken;
+  }
   if (goesUp && went === 0) broken.push(`1: ${last}, taken last, never went up`);
   if (!goesUp && went > 0) broken.push(`1: ${last ?? "no answer"}, taken last, went up`);
   if (goesUp && went === 1) {

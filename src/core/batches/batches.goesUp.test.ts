@@ -340,8 +340,9 @@ describe("what goes up after the app closed", () => {
     const home = await waitedOnPaused();
     const { head } = home.open();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    // The push and the one try after it in the same turn are both cut and never land.
-    home.cutPushes("lost", "lost");
+    // The push and the one try after it in the same turn are both cut and never land; set as
+    // the combine starts, after the closed batch's branch is deleted, which is a push too.
+    home.whileCombining(() => home.cutPushes("lost", "lost"));
     await expect(home.batches.answer(REPO, { action: "try-again", head })).rejects.toThrow();
     const kept = home.record().pushing;
     expect(kept).toBeDefined();
