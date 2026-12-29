@@ -1713,7 +1713,8 @@ while an ended card of the same author on the same task still holds them unsent 
   Nothing goes back to the ended card.
 - No agent can tell that anything was brought over, by the same rule as "What you left on a card that ended":
   the rows stay in `card_drafts`, and the card, the tool's answer and the author's context read the same with and without them.
-- `endedDraft.bounded.test.ts` puts up every new card in its bound at the end of each order of events, and checks that no value reaches a question whose name or options differ and that nothing an agent reads changes.
+- `endedDraft.bounded.test.ts` puts up every new card in its bound at the end of each order of events,
+  and checks that no value reaches a question whose name or options differ and that nothing an agent reads changes.
 
 ### A question its task's close took down
 
