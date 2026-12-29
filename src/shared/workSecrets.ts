@@ -53,7 +53,6 @@ export const secretRecipientFactsSchema = z.strictObject({
   environment: z
     .strictObject({
       name: z.string().min(1),
-      guest: z.literal(true).optional(),
       provider: z.string().min(1).optional(),
     })
     .optional(),
