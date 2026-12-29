@@ -705,6 +705,26 @@ export const batchPushingSchema = z.object({
 });
 export type BatchPushing = z.infer<typeof batchPushingSchema>;
 
+/**
+ * A combine someone asked for that has not reached its push yet (docs/forge.md, "Batches of your
+ * own"): Try again on the batch held at `head`, the combine a send-back asks of the rest of that
+ * batch, or the batch whose pull request was closed to replace a merge the host waited on, whose
+ * `members` go up again. Saved with the answer that asked for it, so the combine can offer its
+ * turn and start over, and the next pass still carries it out after the app closed. The save
+ * that records the push ends it (`pushing`). An older app drops it.
+ */
+export const batchGoesUpSchema = z.object({
+  join: z.enum(["retry", "fixes", "line"]),
+  /** The batch branch it combines again; for `line`, the one that was closed. */
+  branch: z.string(),
+  /** The held version Try again or the send-back answered. */
+  head: z.string().optional(),
+  /** The closed batch's own changes, which alone go up while new batches are paused. */
+  members: z.array(z.string()).optional(),
+  at: z.number(),
+});
+export type BatchGoesUp = z.infer<typeof batchGoesUpSchema>;
+
 const batchRecordShape = z.object({
   line: z.array(batchChangeSchema),
   open: openBatchSchema.optional(),
@@ -806,6 +826,7 @@ const batchRecordShape = z.object({
   /** What the last check of the line read, written after each change's try. An older app ignores it. */
   checked: batchCheckedSchema.optional(),
   pushing: batchPushingSchema.optional(),
+  goesUp: batchGoesUpSchema.optional(),
 });
 /**
  * An interface, not an alias, with the schema typed by it, so the IPC contract that embeds a

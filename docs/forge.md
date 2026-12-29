@@ -2293,8 +2293,11 @@ Git work that fetches into the refs every combine shares is a read of its own ki
 Where a write changed the record while a pass read, what the pass carried is out of date, so it starts over from the record as it is now, ahead of every pass asked since.
 It takes each answer it already had, by what it asked, so starting over costs no second combine or read, and writes that keep coming cannot keep it from its end; an effect drops those answers.
 A change approved while a new batch combines waits in line for the next one, since taking it in would combine them all again (`joinedSince`); one withdrawn meanwhile leaves the batch before it forms.
-Replacing a batch whose merge the host waited on keeps its turn throughout (`keepTurn` in `replaceWaited`), since the record does not say yet that it goes up again.
-Try again and a send-back keep theirs too, since their own answer is what their combine did.
+Try again on a held batch, a send-back, and replacing a batch whose merge the host waited on each combine again too, and none of them keeps its turn while it does (INF-20166).
+Each checks its answer in a turn of its own and refuses there what it can already refuse, such as Try again while a held change's approval ended; the same save records what goes up again (`BatchRecord.goesUp`): the held batch at the version answered, or the closed batch's own changes.
+The combine then runs as a job, which offers its turn while it reads and starts over from the record as a pass does, and the answer waits for that job to end (`Batches.goingUp`).
+A pass carries out a mark it finds first thing (`Batches.goUp`), so a combine the app closed in the middle of, or one whose git work failed, goes up at the next pass.
+The save that records its push ends the mark, and so does a combine that pushes nothing or a record that no longer answers it, such as a held batch whose checks passed on a rerun meanwhile, or a batch Start now formed.
 A story confirmed for a change the record names nowhere (in line, in the open batch, left out, sent back, told to rebuild or in a declared fix) has nothing there to revise, so it takes no turn and `open_change` answers while a pass runs, unless a write asked earlier for the same task, such as its approval, still waits or runs (`namesChange`, `BatchTurns.writing`).
 That reading is of the saved record, so a turn never saves the line without a change it only leaves waiting: Try again on a paused project's merge names the rest of the line to its combine instead (`holdBack` in `Batches.recombine`), and those changes stay in line, listed as waiting, while it runs.
 A pass asked while another waits joins it, so a project has at most one pass waiting, and that pass moves behind work asked since (`BatchTurns.pass`).

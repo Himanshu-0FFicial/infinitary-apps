@@ -81,12 +81,12 @@ export interface HeldAnswersOwner {
   approvedFixInLine: (repo: RepoView, record: BatchRecord) => BatchRecord;
   follow: (repo: RepoView, record: BatchRecord) => Promise<BatchRecord>;
   replaceWaited: (repo: RepoView, record: BatchRecord) => Promise<string | Said | undefined>;
-  recombine: (
-    repo: RepoView,
-    record: BatchRecord,
-    join: "none" | "fixes" | "line" | "retry",
-  ) => Promise<BatchRecord>;
-  clashesEnded: (repoId: string) => void;
+  withCurrentApprovals: (repo: RepoView, record: BatchRecord) => BatchRecord;
+  /**
+   * Carry out what the record says goes up (`BatchRecord.goesUp`) in a job, a turn that offers
+   * itself while it combines (`BatchTurns.job`); settles once that job ended.
+   */
+  goUp: (repoId: string) => Promise<void>;
   note: (fact: Said) => void;
   taskNote: (taskId: string, line: string | Said) => void;
   sentBack: (change: BatchMember, sent: BatchSendBack, earlier: BatchSendBack[]) => void;
@@ -346,6 +346,8 @@ export async function answerHeldBatch(
   const declareFix = typeof fix === "string" ? fix : undefined;
   const withdrawFix = typeof fix === "object" ? fix.withdraw : undefined;
   const task = declareFix ?? withdrawFix;
+  // Set once the answer is saved with what goes up again; the combine runs after this turn.
+  let goesUp = undefined as { retry?: { label: string } } | undefined;
   const refused = await owner.serial(repoId, task, async (): Promise<string | Said | undefined> => {
     const repo = owner.repo(repoId);
     let record = owner.record(repoId);
@@ -367,30 +369,34 @@ export async function answerHeldBatch(
         record = await owner.follow(repo, record);
         const now = record.open;
         if (now?.unconfirmed?.result) return BATCH_WORDS.ended;
-        // The reading itself moved a batch whose changes left or changed (`settleUnconfirmed`).
+        // The reading itself closed a batch whose changes left or changed, to go up again
+        // (`settleUnconfirmed`), or moved it.
+        if (!now && record.goesUp?.branch === open.branch) {
+          goesUp = {};
+          return undefined;
+        }
         if (now && now.branch !== open.branch) return undefined;
         if (now && mergeWait(now)?.head === answer.head) {
           const refusal = await owner.replaceWaited(repo, record);
           if (refusal) return refusal;
-          owner.clashesEnded(repoId);
           // The new pull request's own line on the feed says what happened; the retried
           // line would say the closed one's checks run again.
+          goesUp = {};
           return undefined;
         }
         if (now?.hold?.head !== answer.head) return BATCH_WORDS.ended;
       }
-      const afterRetry = await owner.recombine(repo, record, "retry");
-      owner.clashesEnded(repoId);
       // The approval-ended stop pushes nothing on Try again too, so the answer says why and what
       // passes rather than reading as done (docs/principles.md, "A refusal carries what passes").
-      const ended = approvalRefused(afterRetry);
-      if (afterRetry.open?.hold && ended.length > 0)
-        return BATCH_WORDS.retryApprovalEnded(
-          label,
-          ended.map((member) => owner.name(afterRetry, member.taskId)),
-          afterRetry.open.head,
-        );
-      if (!afterRetry.open?.hold) owner.note(BATCH_WORDS.retried(repo.name, label));
+      const checked = owner.withCurrentApprovals(repo, record);
+      if (checked !== record) record = owner.save(repoId, checked);
+      const ended = approvalRefused(record);
+      if (ended.length > 0) return retryApprovalEnded(owner, record, label);
+      owner.save(repoId, {
+        ...record,
+        goesUp: { join: "retry", branch: open.branch, head: answer.head, at: owner.now() },
+      });
+      goesUp = { retry: { label } };
       return undefined;
     }
     const missing = answer.changes.find(
@@ -422,7 +428,8 @@ export async function answerHeldBatch(
       next = done.record;
       sent.push({ member, entry: done.sent, earlier });
     }
-    // Held for the fix: the next pass combines once it is approved (`follow`).
+    // Held for the fix: the next pass combines once it is approved (`follow`). Otherwise the
+    // rest of the batch goes up again now, with its approved fixes.
     const saved = owner.save(
       repoId,
       declareFix
@@ -432,7 +439,10 @@ export async function answerHeldBatch(
               ? { ...withFix, repairSet: { ...withFix.repairSet, awaits: declareFix } }
               : withFix;
           })()
-        : next,
+        : {
+            ...next,
+            goesUp: { join: "fixes", branch: open.branch, head: answer.head, at: owner.now() },
+          },
     );
     tellLaterRepair(owner, repoId, record, saved);
     for (const { member, entry, earlier } of sent) {
@@ -445,13 +455,35 @@ export async function answerHeldBatch(
       ...sent.map(({ member }) => member.taskId),
       ...(withdrawFix ? [withdrawFix] : []),
     ]);
-    if (declareFix) return undefined;
-    await owner.recombine(repo, next, "fixes");
-    owner.clashesEnded(repoId);
+    if (!declareFix) goesUp = {};
     return undefined;
   });
-  if (!refused && declareFix) void owner.pass(repoId);
-  return refused;
+  if (refused) return refused;
+  if (declareFix) void owner.pass(repoId);
+  if (!goesUp) return undefined;
+  // The answer is saved with what goes up, so the combine needs no turn of the answer's own:
+  // it offers its turn while it reads, and the answer waits for it to end.
+  await owner.goUp(repoId);
+  if (!goesUp.retry) return undefined;
+  const afterRetry = owner.record(repoId);
+  if (afterRetry.open?.hold && approvalRefused(afterRetry).length > 0)
+    return retryApprovalEnded(owner, afterRetry, goesUp.retry.label);
+  const repo = owner.repo(repoId);
+  if (repo && !afterRetry.open?.hold) owner.note(BATCH_WORDS.retried(repo.name, goesUp.retry.label));
+  return undefined;
+}
+
+/** Try again pushes nothing while a held member's approval ended: the answer names each. */
+function retryApprovalEnded(
+  owner: HeldAnswersOwner,
+  record: BatchRecord,
+  label: string,
+): string | Said {
+  return BATCH_WORDS.retryApprovalEnded(
+    label,
+    approvalRefused(record).map((member) => owner.name(record, member.taskId)),
+    record.open?.head as string,
+  );
 }
 
 /**
