@@ -321,6 +321,7 @@ export const DESKTOP_SUITES = [
   "set-aside-copies.spec.ts",
   "settings-handover-cards.spec.ts",
   "settings-hooks.spec.ts",
+  "settings-presses.spec.ts",
   "settings-project-move.spec.ts",
   "settings-search-keys.spec.ts",
   "several-first-mates.spec.ts",
