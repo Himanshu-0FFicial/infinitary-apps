@@ -8,6 +8,7 @@ import { Switch } from "../design/core/Switch";
 import { shortCommit } from "./AutomationFileRule";
 import { PolicyLockedLine, PolicyLockedValue, useManagedPolicy } from "./policyLock";
 import { ROW_GAP, SECTION_GAP, SETTINGS_QUIET_TEXT, SectionLabel, SettingRow } from "./settingRows";
+import { rowAt } from "./settingSave";
 import type { useSettingSave } from "./useSettingSave";
 
 type ProjectBook = RunbookView & { project: ProjectRunbookView };
@@ -128,7 +129,7 @@ export function ProjectRunbookGroup({
                                   now.map((one) =>
                                     one.id === book.id ? { ...one, enabled } : one,
                                   ),
-                            book.id,
+                            rowAt(book.id, "on"),
                           )
                         }
                       />
@@ -197,7 +198,7 @@ function Waiting({ book, saved }: { book: ProjectBook; saved: SavedBooks }) {
                   book.id,
                 ),
               undefined,
-              book.id,
+              rowAt(book.id, "file"),
             )
           }
         >

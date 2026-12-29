@@ -363,6 +363,13 @@ test("a refused Settings save keeps what is saved, says why, and saves when trie
       await edit.act();
       await expectRefusal(feedback);
       await edit.unchanged();
+      if (edit.channel === "inf:accounts:rename") {
+        // The same account's Paused is made meanwhile, and the name still says why it was not.
+        await choose(m.settingsMenuPaused(), "menuitemcheckbox");
+        await expect.poll(() => bridge.requests("inf:accounts:set-enabled").length).toBe(3);
+        await expect.poll(() => accountRow()?.hasAttribute("data-paused")).toBe(false);
+        await expectRefusal(feedback);
+      }
       await edit.act();
       await expect.poll(feedback).toBeNull();
       await edit.changed();

@@ -9,7 +9,7 @@ import { Button, Input } from "../design";
 import { ProjectTagCheck } from "./ProjectTagCheck";
 import { RowTitle } from "./RowTitle";
 import { SettingError } from "./settingRows";
-import type { SettingDraw } from "./settingSave";
+import { rowAt, rowOf, type SettingDraw } from "./settingSave";
 
 /**
  * The rows inside a project page's Tags box (design skill
@@ -63,7 +63,7 @@ export function ProjectTags({
   const [unmade, setUnmade] = useState<Readonly<Record<string, TagWords>>>({});
   // A refused tag someone else removed meanwhile has no row to say why on.
   const rowless = Object.entries(errors ?? {}).find(
-    ([at]) => at !== ADDING && !tags.some((tag) => tag.id === at),
+    ([at]) => at !== ADDING && !tags.some((tag) => tag.id === rowOf(at)),
   )?.[1];
   // The tag just added or newly described, which Check existing tasks offers to ask alone.
   const [offer, setOffer] = useState<string | null>(null);
@@ -104,7 +104,7 @@ export function ProjectTags({
         ...(described ? { description: words.description } : {}),
       },
       (now) => now.map((one) => (one.id === tag.id ? { ...one, ...words } : one)).sort(byTagName),
-      tag.id,
+      rowAt(tag.id, "edit"),
     );
     if (!made) setUnmade((others) => ({ ...others, [tag.id]: words }));
     else if (described) setOffer(tag.id);
@@ -115,7 +115,7 @@ export function ProjectTags({
     const made = await change(
       { op: "remove", tagId: tag.id },
       (now) => now.filter((one) => one.id !== tag.id),
-      tag.id,
+      rowAt(tag.id, "remove"),
     );
     if (made) setOffer((offered) => (offered === tag.id ? null : offered));
   };

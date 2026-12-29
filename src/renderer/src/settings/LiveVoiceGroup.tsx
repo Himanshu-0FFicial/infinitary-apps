@@ -39,7 +39,7 @@ import {
   LockedChoice,
 } from "./SupportedChoices";
 import { SettingError } from "./settingRows";
-import type { SettingDraw } from "./settingSave";
+import { rowAt, type SettingDraw } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 /** Where Google lists the person's Gemini keys. */
@@ -540,7 +540,7 @@ export function LiveVoiceGroup({
                               void save(
                                 () => modelsApi().setLiveVoiceStyle(sent),
                                 drawStyle(sent),
-                                STYLE,
+                                rowAt(STYLE, Object.keys(sent).join()),
                               )
                             }
                             onHear={() => hear(model)}

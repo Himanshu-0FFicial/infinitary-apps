@@ -45,7 +45,7 @@ import { DECISION_DRAWS, MODEL_DRAWS } from "./modelPresses";
 import { PolicyLockedLine, PolicyLockedValue, useManagedPolicy } from "./policyLock";
 import { SummaryPointRow } from "./SummaryPointRow";
 import { ROW_GAP, SECTION_GAP, SettingError } from "./settingRows";
-import type { SettingDraw } from "./settingSave";
+import { rowAt, type SettingDraw } from "./settingSave";
 import { PERSONAL_RESOURCES_WORDS } from "./subscriptionsWords";
 import { UsageConnectionRow } from "./UsageConnectionRow";
 import { useSettingSave } from "./useSettingSave";
@@ -226,8 +226,8 @@ function askSensorNow(apply: (snapshot: QuotaSnapshotView | null) => void): void
 }
 
 /** The two changes on the Models board only the home can judge, by their places in their writers. */
-const RESET = "reset";
-const KEY = "key";
+const RESET = rowAt("", "reset");
+const KEY = rowAt("", "key");
 
 /** No accounts read yet, as one value so the list's readers keep their identity. */
 const NO_ACCOUNTS: AccountView[] = [];
@@ -391,10 +391,11 @@ export function SubscriptionsTab() {
     };
   }, [refresh, routingSave.refresh, slotSave.refresh, personalSave.refresh, accountsSave.refresh]);
 
-  const saveRouting = (next: RoutingSettings) => {
+  const saveRouting = (next: RoutingSettings, control: string) => {
     void routingSave.save(
       () => window.infinitary.settings.setRouting(next),
       (now) => ({ ...now, ...next }),
+      rowAt("", control),
     );
   };
 
@@ -556,7 +557,7 @@ export function SubscriptionsTab() {
         void editAccount(
           () => window.infinitary.accounts.setUseSavedResets(account.id, false),
           ACCOUNT_DRAWS.setUseSavedResets(account.id, false),
-          account.id,
+          rowAt(account.id, "saved-resets"),
         );
         return;
       }
@@ -694,20 +695,20 @@ export function SubscriptionsTab() {
       editAccount(
         () => window.infinitary.accounts.rename(account.id, label),
         ACCOUNT_DRAWS.rename(account.id, label),
-        account.id,
+        rowAt(account.id, "name"),
       ),
     setEnabled: (account, enabled) =>
       editAccount(
         () => window.infinitary.accounts.setEnabled(account.id, enabled),
         ACCOUNT_DRAWS.setEnabled(account.id, enabled),
-        account.id,
+        rowAt(account.id, "on"),
       ),
     pin: (account) => {
       const pinned = account.pinned ? null : account.id;
       return editAccount(
         () => window.infinitary.accounts.pin(account.providerId, pinned),
         ACCOUNT_DRAWS.pin(account.providerId, pinned),
-        account.id,
+        rowAt(account.id, "pin"),
       );
     },
     keepGoing: (account) => {
@@ -715,14 +716,14 @@ export function SubscriptionsTab() {
       return editAccount(
         () => window.infinitary.accounts.keepGoing(account.id, on),
         ACCOUNT_DRAWS.keepGoing(account.id, on),
-        account.id,
+        rowAt(account.id, "keep-going"),
       );
     },
     remove: (account) =>
       editAccount(
         () => window.infinitary.accounts.remove(account.id),
         ACCOUNT_DRAWS.remove(account.id),
-        account.id,
+        rowAt(account.id, "remove"),
       ),
     savedReset: applySavedReset,
     savedResets: toggleAutoResets,
@@ -927,7 +928,7 @@ export function SubscriptionsTab() {
             answered(slotSave) && answered(routingSave) ? (
               <ModelsSection
                 accountsKey={decisionsAccountsKey}
-                decisionsError={decisionSave.error ?? decisionSave.errors?.[KEY] ?? null}
+                decisionsError={decisionSave.error}
                 saving={Boolean(slotSave.working ?? decisionSave.working)}
                 slots={slots}
                 routing={routing}
@@ -942,7 +943,7 @@ export function SubscriptionsTab() {
                   slotSave.save(
                     () => window.infinitary.models.setSlotMembership(key, slot, on),
                     MODEL_DRAWS.membership(key, slot, on),
-                    undefined,
+                    rowAt("", `level:${key}:${slot}`),
                     after,
                   )
                 }
@@ -950,6 +951,7 @@ export function SubscriptionsTab() {
                   slotSave.save(
                     () => window.infinitary.models.setSpeed(key, speed),
                     MODEL_DRAWS.speed(key, speed),
+                    rowAt("", `speed:${key}`),
                   )
                 }
                 onSetReasoning={(key, slot, level) =>
@@ -959,6 +961,7 @@ export function SubscriptionsTab() {
                         ? window.infinitary.models.setPersistentReasoning(key, slot)
                         : window.infinitary.models.setReasoning(key, slot, level),
                     MODEL_DRAWS.reasoning(key, slot, level),
+                    rowAt("", `reasoning:${key}:${slot}`),
                   )
                 }
                 onResetSlots={() => {
@@ -968,6 +971,7 @@ export function SubscriptionsTab() {
                   decisionSave.save(
                     () => window.infinitary.models.setDecisions(next),
                     asks ? undefined : DECISION_DRAWS.settings(next),
+                    rowAt("", "answerer"),
                   )
                 }
                 onSetDecisionKey={(id, key) =>
@@ -981,12 +985,14 @@ export function SubscriptionsTab() {
                   void decisionSave.save(
                     () => window.infinitary.models.removeDecisionKey(id),
                     DECISION_DRAWS.keyRemoved(id),
+                    rowAt("", `key-removed:${id}`),
                   );
                 }}
                 onSetDecisionUse={(request) => {
                   void decisionSave.save(
                     () => window.infinitary.models.setDecisionUse(request),
                     DECISION_DRAWS.use(request.id, request.on),
+                    rowAt("", `use:${request.id}`),
                   );
                 }}
               />
@@ -1031,10 +1037,7 @@ export function SubscriptionsTab() {
             </>
           }
         />
-        <SettingError
-          error={slotSave.error ?? slotSave.errors?.[RESET] ?? null}
-          surface="model-slots"
-        />
+        <SettingError error={slotSave.error} surface="model-slots" />
         {error && (
           <div
             role="alert"

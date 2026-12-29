@@ -1,12 +1,12 @@
 import type { AddedItem } from "@shared/addedItems";
 import { updateAdded } from "./AddedItemRow";
-import type { SettingDraw } from "./settingSave";
+import { rowAt, type SettingDraw } from "./settingSave";
 import type { useSettingSave } from "./useSettingSave";
 
 /** A row that may stand for something added from elsewhere: a runbook's, or an added panel's. */
 type Row = { id?: string; added?: AddedItem | undefined };
 
-/** What a row of something added from elsewhere can be asked, each at the item's id. */
+/** What a row of something added from elsewhere can be asked, each said on the item's row. */
 export type AddedPresses = ReturnType<typeof addedPresses>;
 
 /**
@@ -29,13 +29,13 @@ export function addedPresses<R extends Row>(
       saved.save(
         () => removal(id),
         (rows) => rows.filter((row) => !of(id)(row)),
-        id,
+        rowAt(id, "remove"),
       ),
     turnOn: (id: string) =>
-      saved.send(() => window.infinitary.settings.turnAddedOn(id), on(id), id),
+      saved.send(() => window.infinitary.settings.turnAddedOn(id), on(id), rowAt(id, "turn-on")),
     // Whether the newest version goes in or puts its card up is the home's to say.
-    update: (id: string) => saved.send(() => updateAdded(id), undefined, id),
-    updating: (id: string) => saved.working?.includes(id) === true,
+    update: (id: string) => saved.send(() => updateAdded(id), undefined, rowAt(id, "update")),
+    updating: (id: string) => saved.working?.includes(rowAt(id, "update")) === true,
     error: (id: string) => saved.errors?.[id],
   };
 }

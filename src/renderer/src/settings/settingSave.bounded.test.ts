@@ -6,7 +6,7 @@ import { createChangeDoor } from "../../../preload/changeDoor";
 import { PRESS_WAIT_MS } from "../app/pressLedger";
 import { linkNow, noteChange, noteLink } from "../app/sentChanges";
 import { settle } from "../app/storeTestKit";
-import { SettingSave } from "./settingSave";
+import { rowAt, SettingSave } from "./settingSave";
 
 // Intent: the ask "when i use my macbook to control my first mate on mac mini and i'm on a slow
 // network, almost every action i take has a delay ... many other interactions throughout the app as
@@ -22,7 +22,8 @@ import { SettingSave } from "./settingSave";
 //    was made.
 // 5. Every press ends, and the window then shows what the home holds.
 // 6. Once all has landed, a press that was not made says why at its own place, and one that was
-//    made says nothing, as does a lost one whose setting the home holds as asked anyway.
+//    made says nothing, as does a lost one whose setting the home holds as asked anyway. Its row
+//    says it too, whatever another control of that row was answered.
 // 7. A press that means nothing without an earlier one is never sent when that one was not made,
 //    unless that one's answer was lost and the home holds what it asked for anyway.
 //
@@ -34,22 +35,28 @@ import { SettingSave } from "./settingSave";
 // loses the answers under way, whether the home had made the change or not.
 // Not reached: three presses under way, two drops, the real socket and a home that makes half of a
 // change before it refuses (settingSave.test.ts has that one).
-// Rules 3 and 6 are not read for a press that shares its place with another or whose setting the
-// home changes by itself, since what shows may then be the other's.
+// Every control here is in one row. Rules 3 and 6 are not read for a press made again on the same
+// control or whose setting the home changes by itself, since what shows may then be the other's.
 
 const MOVES = ["a on", "a off", "b on", "add", "c on after a", "home turns b on", "poll"] as const;
 type Move = (typeof MOVES)[number];
 
 type View = { a: boolean; b: boolean; c: boolean; list: number };
 
-/** The place each press names; a script's two presses there may stand over each other. */
-const PLACE: Partial<Record<Move, string>> = {
+const ROW = "account";
+/** The control each press is made on; a script's two presses on one may stand over each other. */
+const CONTROL: Partial<Record<Move, string>> = {
   "a on": "a",
   "a off": "a",
   "b on": "b",
   add: "list",
   "c on after a": "c",
 };
+const placeOf = (move: Move): string | undefined => {
+  const control = CONTROL[move];
+  return control === undefined ? undefined : rowAt(ROW, control);
+};
+const ADD = rowAt(ROW, "list");
 const FIRST: View = { a: false, b: false, c: false, list: 0 };
 const REFUSAL = "This setting is locked.";
 const OUT_OF_REACH = "The other computer is out of reach.";
@@ -168,7 +175,7 @@ class Home {
       return;
     }
     const make = does[move] as (view: View) => View;
-    const at = PLACE[move] as string;
+    const at = placeOf(move) as string;
     const led = move === "c on after a" ? this.first : undefined;
     const of: Pressed = { move, drops: linkNow().drops, sent: 0 };
     this.pressed.push(of);
@@ -189,7 +196,7 @@ class Home {
         : move === "add"
           ? this.writer.save(whole, undefined, at)
           : this.writer.save(whole, make, at, led?.made);
-    if (at === "a") this.first = { of, made };
+    if (CONTROL[move] === "a") this.first = { of, made };
     void made.then((ended) => {
       of.ended = ended;
     });
@@ -287,9 +294,9 @@ async function run(script: readonly Move[], path: readonly Step[], reached: Set<
   const wrong = (what: string) =>
     expect.fail(`${what}\n${script.join(" + ")}: ${path.map(said).join(", ")}`);
   const alone = (one: Pressed) =>
-    home.pressed.filter(({ move }) => PLACE[move] === PLACE[one.move]).length === 1 &&
+    home.pressed.filter(({ move }) => CONTROL[move] === CONTROL[one.move]).length === 1 &&
     !(one.move === "b on" && script.includes("home turns b on"));
-  const wordsAt = (one: Pressed) => writer.state.errors?.[PLACE[one.move] as string];
+  const wordsAt = (one: Pressed) => writer.state.errors?.[placeOf(one.move) as string];
   const check = () => {
     const { value, saved, saving, working } = writer.state;
     const going = home.pressed.filter(({ ended }) => ended === undefined);
@@ -305,7 +312,7 @@ async function run(script: readonly Move[], path: readonly Step[], reached: Set<
     for (const one of home.pressed) {
       if (one.sent > 1) wrong(`${one.move} was sent ${one.sent} times`);
       if (one.move === "add") {
-        const reads = working?.includes("list") ?? false;
+        const reads = working?.includes(ADD) ?? false;
         if (alone(one) && reads !== (one.ended === undefined)) wrong(`add reads working: ${reads}`);
         continue;
       }
@@ -328,9 +335,9 @@ async function run(script: readonly Move[], path: readonly Step[], reached: Set<
       const { value, errors } = writer.state;
       if (move === "add") {
         expect(value).toEqual(before);
-        if (!writer.state.working?.includes("list")) wrong("add does not read as working");
+        if (!writer.state.working?.includes(ADD)) wrong("add does not read as working");
       } else if (field[move] && !shows(move, value)) wrong(`${move} was not drawn at the press`);
-      if (PLACE[move] && errors?.[PLACE[move] as string])
+      if (placeOf(move) && errors?.[placeOf(move) as string])
         wrong(`${move} still says the last words`);
       expect(linkNow().drops).toBe(drops);
       await settle();
@@ -361,6 +368,8 @@ async function run(script: readonly Move[], path: readonly Step[], reached: Set<
   );
   for (const [at, one] of home.pressed.entries()) {
     const words = wordsAt(one);
+    if (words !== undefined && !writer.state.errors?.[ROW]?.includes(words))
+      wrong(`The row says ${writer.state.errors?.[ROW]}, without ${one.move}'s ${words}`);
     const failed = !one.made;
     if (
       failed !== (one.ended === false) &&
@@ -369,7 +378,7 @@ async function run(script: readonly Move[], path: readonly Step[], reached: Set<
       one.heard !== "lost"
     )
       wrong(`${one.move} answered ${one.ended}`);
-    const led = home.pressed.slice(0, at).findLast(({ move }) => PLACE[move] === "a");
+    const led = home.pressed.slice(0, at).findLast(({ move }) => CONTROL[move] === "a");
     if (one.sent > 0 && one.followed === false) wrong("Sent after one that was not made");
     if (!alone(one)) continue;
     if (one.move === "add" && one.heard === "lost") {
@@ -388,6 +397,8 @@ async function run(script: readonly Move[], path: readonly Step[], reached: Set<
     } else if (words !== m.settingsSaveNotSent() && !words?.includes(OUT_OF_REACH))
       wrong(`${one.move} says ${words}, never sent`);
   }
+  if (writer.state.errors?.[ROW] && home.pressed.every((one) => wordsAt(one) === undefined))
+    wrong(`The row says ${writer.state.errors[ROW]}, and none of its controls does`);
   for (const one of home.pressed)
     reached.add(`${one.move}: ${one.sent === 0 ? "never sent" : one.heard}`);
   return { steps: [], home };
@@ -414,7 +425,7 @@ describe("a saved view's presses, in every order of their writes, answers and a 
   it.each(MOVES)("keeps its rules from %s and any move after it", async (first) => {
     const reached = new Set<string>();
     for (const second of MOVES) await everyOrder([first, second], reached);
-    if (!PLACE[first]) return;
+    if (!CONTROL[first]) return;
     for (const heard of ["accepted", "refused", "lost"])
       expect(reached).toContain(`${first}: ${heard}`);
   });

@@ -3,7 +3,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { messageOf } from "./automationParts";
-import type { SettingDraw } from "./settingSave";
+import { rowAt, type SettingDraw } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 type Rules = AutomationRule[];
@@ -117,7 +117,7 @@ export function useAutomationRules() {
       press(
         () => window.infinitary.automation.setState(id, change),
         drawn(id, change === "pause" ? paused : resumed),
-        id,
+        rowAt(id, "state"),
       ),
     pauseAll: () =>
       send(
@@ -151,7 +151,7 @@ export function useAutomationRules() {
       send(
         () => plain(() => window.infinitary.automation.delete(id)),
         (rules) => rules.filter((rule) => rule.id !== id),
-        id,
+        rowAt(id, "remove"),
       ),
   };
 }

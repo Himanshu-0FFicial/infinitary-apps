@@ -12,10 +12,7 @@ import type { SettingDraw } from "./settingSave";
 export const INBOX_AT = "inbox";
 export const INBOX_LINK_AT = "inbox-link";
 
-/** A press on a row, whose refusal stands under that row; an id holds no line break. */
-export const rowAt = (id: string, press: string) => `${id}\n${press}`;
-
-/** Every refusal standing for one row, each said once. */
+/** Every refusal standing for one row (`rowAt`), whichever writer or ask it came from, each said once. */
 export function rowErrors(
   id: string,
   ...all: (Readonly<Record<string, string>> | undefined)[]

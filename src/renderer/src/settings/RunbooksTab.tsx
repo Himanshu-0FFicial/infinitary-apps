@@ -36,6 +36,7 @@ import {
   SettingError,
   SettingRow,
 } from "./settingRows";
+import { rowAt } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 export function RunbooksTab() {
@@ -160,7 +161,7 @@ export function RunbooksTab() {
               void saved.save(
                 () => window.infinitary.settings.setRunbook(book.id, enabled),
                 (books) => books.map((one) => (one.id === book.id ? { ...one, enabled } : one)),
-                book.id,
+                rowAt(book.id, "on"),
               )
             }
           />

@@ -56,7 +56,6 @@ import {
   drawYou,
   INBOX_AT,
   INBOX_LINK_AT,
-  rowAt,
   rowErrors,
   useIntegrationAsks,
 } from "./integrationPresses";
@@ -81,7 +80,7 @@ import { OutsideDataRow } from "./OutsideDataRow";
 import { PrivateSitesSection } from "./PrivateSitesSection";
 import { SlackSetup } from "./SlackSetup";
 import { LABEL_GAP, ROW_GAP, SECTION_GAP, SectionLabel, SettingError } from "./settingRows";
-import type { SettingDraw } from "./settingSave";
+import { rowAt, type SettingDraw } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 import { XSetup } from "./XSetup";
 import "../accounts/connectChips.css";
@@ -1016,7 +1015,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
               void savedPlaces.save(
                 () => window.infinitary.integrations.forgetPlace(integration.id, action, scope),
                 drawForgotten(integration.id, action, scope),
-                rowAt(integration.id, action),
+                rowAt(integration.id, `forget/${action}/${scope}`),
               )
             }
             onRule={(name, allowed) =>
@@ -1029,7 +1028,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
                     integration.runsRevision,
                   ),
                 drawRule(integration.id, name, allowed),
-                rowAt(integration.id, name),
+                rowAt(integration.id, `rule/${name}`),
               )
             }
             onAction={(name, enabled) =>
@@ -1037,7 +1036,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
                 integration.id,
                 { actions: { [name]: enabled } },
                 drawEnabled(integration.id, name, enabled),
-                rowAt(integration.id, name),
+                rowAt(integration.id, `on/${name}`),
               )
             }
             onGroupRule={(effect, allowed) =>

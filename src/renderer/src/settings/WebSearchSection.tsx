@@ -21,6 +21,7 @@ import {
 import { useFocusAfter } from "./UsageConnectionRow";
 import "./usageConnection.css";
 import { useHereAs } from "../devices/useFirstMatePlace";
+import { rowAt } from "./settingSave";
 import { useDeviceSignIns } from "./useDeviceSignIns";
 import { useSettingSave } from "./useSettingSave";
 
@@ -107,7 +108,7 @@ export function WebSearchSection({ accountsKey }: { accountsKey: string }) {
         rows: now.rows.filter((row) => row.id !== service),
         addable: SEARCH_SERVICES.filter((one) => one === service || now.addable?.includes(one)),
       }),
-      service,
+      rowAt(service, "remove"),
     );
     setArmed(null);
     // The add button the removal brought back.
@@ -191,7 +192,7 @@ export function WebSearchSection({ accountsKey }: { accountsKey: string }) {
                             one.id === row.id ? { ...one, allowed } : one,
                           ),
                         }),
-                        row.id,
+                        rowAt(row.id, "allowed"),
                       )
                     }
                   />

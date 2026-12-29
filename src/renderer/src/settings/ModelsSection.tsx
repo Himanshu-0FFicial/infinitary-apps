@@ -94,7 +94,8 @@ export function ModelsSection({
   /** Kept so a kebab "Model slots" can open the board; no per-account card. */
   focusAccountId: string | null;
   onFocused: () => void;
-  onSaveRouting: (settings: RoutingSettings) => void;
+  /** `control` names what was pressed, so a refusal is not taken for another's. */
+  onSaveRouting: (settings: RoutingSettings, control: string) => void;
   routingError?: string | null;
   /**
    * Adds or removes one slot from an offering's membership - it may hold
@@ -147,7 +148,7 @@ export function ModelsSection({
 
   const restorePins = () => {
     if (!routing) return;
-    onSaveRouting(restoredPins(routing));
+    onSaveRouting(restoredPins(routing), "pins");
   };
 
   const pinRefFor = (model: { provider: string; id: string }) => ({
@@ -160,12 +161,10 @@ export function ModelsSection({
 
   const togglePin = (model: { provider: string; id: string }) => {
     if (!routing) return;
-    onSaveRouting({
-      ...routing,
-      pins: isPinned(model)
-        ? routing.pins.filter((pin) => servedModelKey(pin) !== servedModelKey(model))
-        : [...routing.pins, pinRefFor(model)],
-    });
+    const pins = isPinned(model)
+      ? routing.pins.filter((pin) => servedModelKey(pin) !== servedModelKey(model))
+      : [...routing.pins, pinRefFor(model)];
+    onSaveRouting({ ...routing, pins }, `pin:${servedModelKey(model)}`);
   };
 
   const inLevel = (slot: Slot) => models.filter((model) => model.slots.includes(slot)).length;
@@ -222,7 +221,7 @@ export function ModelsSection({
         style={{ padding: "0 18px 12px" }}
       >
         <p>{m.settingsModelsAutomaticChoice()}</p>
-        {/* The board is disabled while a write is out, so it says why (INF-10279). */}
+        {/* The board is off while the home judges a change it cannot draw, so it says why (INF-10279). */}
         <p
           role="status"
           data-models-saving=""

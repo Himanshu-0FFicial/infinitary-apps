@@ -38,7 +38,7 @@ import { ACCOUNT_DRAWS, CUSTOM_DRAWS } from "./accountPresses";
 import { awayNote, computerTabWhy, DEVICE_SIGN_INS_WORDS, groupRowView } from "./accountRows";
 import { DeviceSignInWait, deviceSignInWaitLine } from "./DeviceSignInWait";
 import { checkLineKey, checkModels, computerModelCheck, useModelChecks } from "./modelChecks";
-import type { SettingDraw } from "./settingSave";
+import { rowAt, type SettingDraw } from "./settingSave";
 import { onDevice, useDeviceSignInsSave } from "./useDeviceSignIns";
 
 /**
@@ -105,33 +105,41 @@ function computerEdits(deviceId: string, save: DevicesSave) {
     );
   return {
     rename: (id: string, label: string) =>
-      edit(() => accounts.rename(id, label, deviceId), ACCOUNT_DRAWS.rename(id, label), id),
+      edit(
+        () => accounts.rename(id, label, deviceId),
+        ACCOUNT_DRAWS.rename(id, label),
+        rowAt(id, "name"),
+      ),
     setEnabled: (id: string, enabled: boolean) =>
       edit(
         () => accounts.setEnabled(id, enabled, deviceId),
         ACCOUNT_DRAWS.setEnabled(id, enabled),
-        id,
+        rowAt(id, "on"),
         CUSTOM_DRAWS.setEnabled(id, enabled),
       ),
     pin: (providerId: string, id: string, pinned: string | null) =>
       edit(
         () => accounts.pin(providerId, pinned, deviceId),
         ACCOUNT_DRAWS.pin(providerId, pinned),
-        id,
+        rowAt(id, "pin"),
       ),
     keepGoing: (id: string, on: boolean) =>
-      edit(() => accounts.keepGoing(id, on, deviceId), ACCOUNT_DRAWS.keepGoing(id, on), id),
+      edit(
+        () => accounts.keepGoing(id, on, deviceId),
+        ACCOUNT_DRAWS.keepGoing(id, on),
+        rowAt(id, "keep-going"),
+      ),
     savedResetsOff: (id: string) =>
       edit(
         () => accounts.setUseSavedResets(id, false, { deviceId }),
         ACCOUNT_DRAWS.setUseSavedResets(id, false),
-        id,
+        rowAt(id, "saved-resets"),
       ),
     remove: (id: string) =>
       edit(
         () => accounts.remove(id, deviceId),
         ACCOUNT_DRAWS.remove(id),
-        id,
+        rowAt(id, "remove"),
         CUSTOM_DRAWS.remove(id),
       ),
     // The two forms stay open until the computer saved, and say themselves why it did not.

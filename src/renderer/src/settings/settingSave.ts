@@ -8,12 +8,12 @@ export type SettingSaveState<T> = {
   value: T | null;
   /** What the home last said, without them: whatever is read again when the view changes waits for this one. */
   saved: T | null;
-  /** Why the view did not load, or why a press made with no place of its own was not made. */
+  /** Why the view did not load, and why each press made in the section itself was not made. */
   error: string | null;
   saving: boolean;
-  /** Why a press was not made, by the place it named; absent while there is none. */
+  /** Why a press was not made, by the place it named, and by its row for all of the row's controls; absent while there is none. */
   errors?: Readonly<Record<string, string>> | undefined;
-  /** The named places whose press only the home can judge, while it does; absent while there is none. */
+  /** The named places, and their rows, whose press only the home can judge, while it does; absent while there is none. */
   working?: readonly string[] | undefined;
 };
 
@@ -33,8 +33,21 @@ type SettingPress<T> = HeldPress & {
   settled: (made: boolean) => void;
 };
 
-/** The unnamed place, whose words are the section's own `error`. */
+/** The unnamed place, and the row of a control in no row: its words are the section's own `error`. */
 const SECTION = "";
+
+/**
+ * The place of one control of a row, or of the section itself for the row "".
+ * Controls that shared a place would take each other's words away, so each has
+ * its own, and the row says all of theirs. A row's id holds no line break.
+ */
+export const rowAt = (row: string, control: string) => `${row}\n${control}`;
+
+/** The row a place stands in; a place that names no control is its own. */
+export const rowOf = (at: string) => at.split("\n", 1)[0] ?? at;
+
+/** A place, and the row that says it too. */
+const placesOf = (at: string) => new Set([at, rowOf(at)]);
 
 /** Whether two views read from the home say the same. */
 function sameView(a: unknown, b: unknown): boolean {
@@ -88,17 +101,22 @@ export class SettingSave<T> {
 
   private tell() {
     const home = this.home;
-    const named = [...this.words].filter(([at]) => at !== SECTION);
-    const working = [...this.queued.values()].flatMap(({ at, drawn }) =>
-      drawn || at === SECTION ? [] : [at],
-    );
+    const said = new Map<string, Set<string>>();
+    for (const [at, words] of this.words)
+      for (const place of placesOf(at)) said.set(place, (said.get(place) ?? new Set()).add(words));
+    const errors = new Map([...said].map(([place, each]) => [place, [...each].join(" ")]));
+    const error = errors.get(SECTION) ?? null;
+    errors.delete(SECTION);
+    const working = [...this.queued.values()]
+      .flatMap(({ at, drawn }) => (drawn ? [] : [...placesOf(at)]))
+      .filter((place) => place !== SECTION);
     this.state = {
       value:
         home === null ? null : this.presses.reduce((view, { draw }) => draw?.(view) ?? view, home),
       saved: home,
-      error: this.words.get(SECTION) ?? null,
+      error,
       saving: this.queued.size > 0,
-      ...(named.length > 0 ? { errors: Object.fromEntries(named) } : {}),
+      ...(errors.size > 0 ? { errors: Object.fromEntries(errors) } : {}),
       ...(working.length > 0 ? { working } : {}),
     };
     this.publish(this.state);

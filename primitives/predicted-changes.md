@@ -82,7 +82,9 @@ Each part of Settings reads one view, such as the accounts or the summary point,
 - `draw`, given with either, is the view as the press leaves it.
   It sets what was asked and never flips or counts what it finds, since it is drawn again over later readings.
 - Without `draw`, only the first mate's computer can judge the change: nothing changes on screen and its place is in `working` until the answer.
-- `at` names the control's place, so a refusal's words (`errors`) stand beside it.
+- `at` names the control's place, so a refusal's words (`errors`) stand beside it until that control is pressed again.
+  A control in a row with others names it with `rowAt(row, control)`, and `errors` says all of the row's words at the row too.
+  Two controls never share a place: one's accepted press would take the other's words away.
 - `after` names an earlier press this one means nothing without: it is drawn at once and never sent when that one was not made.
 
 Writes leave one at a time in the order made, and the answer settles the press.

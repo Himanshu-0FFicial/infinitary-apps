@@ -9,6 +9,7 @@ import { shortCommit } from "./AutomationFileRule";
 import { BOX, QUIET, Side } from "./ProjectRunbookRows";
 import { PolicyLockedLine, useManagedPolicy } from "./policyLock";
 import { ROW_GAP, SECTION_GAP, SectionLabel, SettingRow } from "./settingRows";
+import { rowAt } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 /**
@@ -106,7 +107,7 @@ export function ProjectPanelGroup() {
                                   panel.id,
                                 ),
                               undefined,
-                              panel.id,
+                              rowAt(panel.id, "file"),
                             )
                           }
                         />
@@ -133,7 +134,7 @@ export function ProjectPanelGroup() {
                                   now.map((one) =>
                                     one.id === panel.id ? { ...one, enabled } : one,
                                   ),
-                            panel.id,
+                            rowAt(panel.id, "on"),
                           )
                         }
                       />

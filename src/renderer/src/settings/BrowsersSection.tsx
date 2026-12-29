@@ -13,6 +13,7 @@ import { PhoneCode } from "./PhoneCode";
 import { pendingWhile } from "./PressedButton";
 import { rowStep } from "./panelsWords";
 import { SECTION_GAP, SectionLabel, SettingError } from "./settingRows";
+import { rowAt } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 /** Read when a press or an effect asks, so the section also draws where no window runs, as Settings' own tests render it. */
@@ -206,6 +207,7 @@ export function BrowsersSection({
             throw new Error(m.devicesBrowserRemoveFailed());
           }),
       (read) => ({ ...read, browsers: read.browsers.filter((browser) => browser.id !== id) }),
+      rowAt("", id),
     ).then((made) => {
       if (!made && after.current === moving) after.current = null;
     });

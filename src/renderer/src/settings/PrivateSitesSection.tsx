@@ -10,7 +10,7 @@ import { useShellStore } from "../app/store";
 import { Button, Input } from "../design";
 import { useHereAs } from "../devices/useFirstMatePlace";
 import { plusIcon } from "./ForgeSection";
-import type { SettingDraw } from "./settingSave";
+import { rowAt, type SettingDraw } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 import "../accounts/connectChips.css";
 import "./forges.css";
@@ -198,6 +198,9 @@ export function PrivateSitesSectionView({
   );
 }
 
+/** Where a new site says why it was not added; a removal says so in the section. */
+const ADDING = "adding";
+
 export function PrivateSitesSection() {
   const here = useHereAs();
   const arriving = useShellStore((s) => s.pendingPrivateSite);
@@ -205,6 +208,7 @@ export function PrivateSitesSection() {
   const {
     value: view,
     refresh,
+    error: notMade,
     save,
     orSay,
   } = useSettingSave<PrivateSitesView>(() => window.infinitary.browser.privateSites());
@@ -216,10 +220,10 @@ export function PrivateSitesSection() {
   const change = useCallback(
     async (
       write: () => Promise<PrivateSiteChange>,
-      draw?: SettingDraw<PrivateSitesView>,
-    ): Promise<boolean> => {
-      setError(null);
-      const made = save(
+      draw: SettingDraw<PrivateSitesView> | undefined,
+      at: string,
+    ): Promise<boolean> =>
+      save(
         async () => {
           const result = await write().catch(() => {
             throw new Error(m.settingsSaveFailed());
@@ -228,22 +232,15 @@ export function PrivateSitesSection() {
           return { available: true, sites: result.sites };
         },
         draw,
-        "list",
-      );
-      try {
-        await orSay(made, "list");
-        return true;
-      } catch (caught) {
-        setError(caught instanceof Error ? caught.message : m.settingsSaveFailed());
-        return false;
-      }
-    },
-    [save, orSay],
+        at,
+      ),
+    [save],
   );
   const add = useCallback(
-    (typed: string) => {
+    async (typed: string): Promise<boolean> => {
+      setError(null);
       const entry = normalizePrivateSite(typed);
-      return change(
+      const made = change(
         () => window.infinitary.browser.addPrivateSite(typed),
         entry.ok
           ? (list) =>
@@ -251,14 +248,23 @@ export function PrivateSitesSection() {
                 ? list
                 : { ...list, sites: [...list.sites, entry.site] }
           : undefined,
+        ADDING,
       );
+      try {
+        await orSay(made, ADDING);
+        return true;
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : m.settingsSaveFailed());
+        return false;
+      }
     },
-    [change],
+    [change, orSay],
   );
   const remove = (site: string) =>
     change(
       () => window.infinitary.browser.removePrivateSite(site),
       (list) => ({ ...list, sites: list.sites.filter((listed) => listed !== site) }),
+      rowAt("", site),
     );
   useEffect(() => {
     void refresh();
@@ -270,6 +276,8 @@ export function PrivateSitesSection() {
     useShellStore.setState({ pendingPrivateSite: null });
     if (!disabled) void add(arriving).then(() => setArrived((count) => count + 1));
   }, [arriving, add, disabled]);
+  // The form says why its own site was not added, and nothing of the list's.
+  const said = adding ? error : (error ?? notMade);
   const close = () => {
     setAdding(false);
     setDraft("");
@@ -281,7 +289,7 @@ export function PrivateSitesSection() {
       adding={adding}
       draft={draft}
       busy={busy}
-      error={error && here(error)}
+      error={said && here(said)}
       arrived={arrived}
       {...(!disabled
         ? {

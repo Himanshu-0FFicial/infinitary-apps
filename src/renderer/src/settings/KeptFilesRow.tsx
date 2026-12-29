@@ -12,6 +12,7 @@ import { Button } from "../design";
 import { focusWithRing } from "../design/focus";
 import { InfoMark } from "./InfoMark";
 import { SettingRow } from "./settingRows";
+import { rowAt } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 /** Each length's words in the row's select and its question. */
@@ -90,6 +91,7 @@ export function KeptFilesRow({ remote, purges = 0 }: { remote: boolean; purges?:
     void save.save(
       () => window.infinitary.retention.setKeptFiles(length),
       ({ refused: _said, ...now }) => ({ ...now, length }),
+      rowAt("", "length"),
     );
   const choose = (length: KeptFilesLength) => {
     if (!view || length === view.length) return;
@@ -109,7 +111,9 @@ export function KeptFilesRow({ remote, purges = 0 }: { remote: boolean; purges?:
       return;
     }
     // How much goes, and what a computer could not delete, is the home's to say.
-    void save.save(() => window.infinitary.retention.removeKeptFiles()).finally(close);
+    void save
+      .save(() => window.infinitary.retention.removeKeptFiles(), undefined, rowAt("", "remove"))
+      .finally(close);
   };
   const open = () => {
     setOpening(null);

@@ -10,6 +10,7 @@ import { Switch } from "../design";
 import { FIRSTMATE_SELECT_STYLE } from "./GeneralTab";
 import { InfoMark } from "./InfoMark";
 import { ROW_GAP, SECTION_GAP, SETTINGS_QUIET_TEXT, SectionLabel, SettingRow } from "./settingRows";
+import { rowAt } from "./settingSave";
 import { useDeviceSignIns } from "./useDeviceSignIns";
 import { useSettingSave } from "./useSettingSave";
 
@@ -48,6 +49,7 @@ export function VideoGenerationSection({ accountsKey }: { accountsKey: string })
           throw new Error(m.settingsVideoGenerationSaveFailed());
         }),
       (now) => ({ ...now, allowed: change.grok ?? now.allowed, model: change.model ?? now.model }),
+      rowAt("", change.model === undefined ? "allowed" : "model"),
     );
   return (
     // A section of its own under Image generation: the board spaces its

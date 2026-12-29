@@ -26,7 +26,7 @@ import {
 import { InfoMark } from "./InfoMark";
 import { PolicyLockedValue, PolicySourcesLine } from "./policyLock";
 import { SETTINGS_QUIET_TEXT, SettingError, SettingRow } from "./settingRows";
-import type { SettingDraw } from "./settingSave";
+import { rowAt, type SettingDraw } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 type Change = (asked: HooksChange, draw?: SettingDraw<HooksView>, at?: string) => Promise<boolean>;
@@ -350,7 +350,7 @@ function HookEntry({
     void change(
       { kind: "on", id, fingerprint },
       drawRow(id, (now) => ({ ...now, state: "on" })),
-      id,
+      rowAt(id, "state"),
     );
   return (
     <div
@@ -402,7 +402,7 @@ function HookEntry({
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => void change({ kind: "off", id }, drawOff(id), id)}
+            onClick={() => void change({ kind: "off", id }, drawOff(id), rowAt(id, "state"))}
           >
             {m.settingsHooksTurnOff()}
           </Button>
@@ -415,7 +415,7 @@ function HookEntry({
               void change(
                 { kind: "unwrite", id: id.slice("settings-".length) },
                 drawRow(id, () => null),
-                id,
+                rowAt(id, "remove"),
               )
             }
           >

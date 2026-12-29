@@ -7,6 +7,7 @@ import { Button } from "../design";
 import { focusWithRing } from "../design/focus";
 import { InfoMark } from "./InfoMark";
 import { SETTINGS_QUIET_TEXT, SettingRow } from "./settingRows";
+import { rowAt } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 const folderId = ({ deviceId, move }: Pick<SetAsidePlace, "deviceId" | "move">) =>
@@ -69,6 +70,7 @@ export function SetAsideRow() {
       .save(
         () => window.infinitary.retention.removeSetAside({ deviceId, move }),
         (now) => now.filter((folder) => folderId(folder) !== folderId({ deviceId, move })),
+        rowAt("", folderId({ deviceId, move })),
       )
       .then((gone) => gone && setRemoved(true));
     setAsking(null);

@@ -13,7 +13,7 @@ import { Button } from "../design";
 import { useFirstMateName, useHereAs } from "../devices/useFirstMatePlace";
 import "./secrets.css";
 import { ROW_GAP, SECTION_GAP, SectionLabel, SettingError } from "./settingRows";
-import type { SettingDraw } from "./settingSave";
+import { rowAt, type SettingDraw } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 /**
@@ -364,7 +364,7 @@ export function WebsiteSignInsSection() {
         void send(
           () => done(window.infinitary.browser.removeSignIn(site, where.deviceId)),
           drawSites(where, (sites) => sites.filter((one) => one.site !== site)),
-          placeOf(site, where.deviceId),
+          rowAt(placeOf(site, where.deviceId), "remove"),
         )
       }
       {...(!disabled
@@ -387,7 +387,7 @@ export function WebsiteSignInsSection() {
                     one.site === site ? { ...one, automatic: automatic || undefined } : one,
                   ),
                 ),
-                placeOf(site, where.deviceId),
+                rowAt(placeOf(site, where.deviceId), "automatic"),
               );
             },
           }
