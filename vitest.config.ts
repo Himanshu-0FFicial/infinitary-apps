@@ -85,9 +85,10 @@ const isolatedUnit = [
   // Holds each read's deadline by mocking node:timers, which must reach diskVolumes.ts, which a
   // shared worker may already hold through another file's import.
   "src/core/placed/diskVolumes.test.ts",
-  // Reads as Windows by mocking ../platform, which a shared worker may
+  // Read as Windows by mocking ../platform, which a shared worker may
   // already hold through another file's import.
   "src/core/claude/claudeCli.windowsHome.test.ts",
+  "src/core/environments/cloudKeys.test.ts",
   // Runs as Windows with its saved Path stood in for by mocking ./platform and
   // ./windowsSavedPath, which a shared worker may already hold through hostEnv.
   "src/core/hostEnv.windowsSavedPath.test.ts",
@@ -175,7 +176,7 @@ const isolatedUnit = [
   "src/core/claude/claudeSession.record.test.ts",
   "src/core/claude/claudeSession.test.ts",
   "src/core/claude/claudeStoreLease.test.ts",
-  // Reads as Windows by mocking ../platform, which a shared worker may
+  // Read as Windows by mocking ../platform, which a shared worker may
   // already hold through another file's import.
   "src/core/claude/claudeQuota.windowsHome.test.ts",
   // Importing the Claude SDK writes a process environment variable.
