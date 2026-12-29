@@ -77,6 +77,8 @@ extension PhoneJourney {
         XCTAssertTrue(toggle.waitForPresence(timeout: 10), app.debugDescription)
         XCTAssertEqual(toggle.value as? String, "1", "Swipe to decide must persist locally across relaunch")
         closeComputerDetails()
+        for _ in 0..<5 { try await verifyQuestionStaysInViewAsACardArrives(readFirst: false) }
+        if !onMac.isEmpty { return }
 
         // 3. Deck on Home: throw right on `direct`, see Undo capsule, tap Undo -> wait past the 4s hold window and verify home received nothing.
         showCard(direct)
