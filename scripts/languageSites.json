@@ -419,6 +419,7 @@
       },
       {
         "on": [
+          "ar-XB home/board-drop-question",
           "ar-XB home/board-wait-dot",
           "ar-XB home/card-action-feedback-accounts",
           "ar-XB home/card-overlay-message-alone",
@@ -433,6 +434,7 @@
           "ar-XB home/record-read-again",
           "ar-XB home/top-bar-pill-room",
           "en-XA home/first-launch-remote-off",
+          "pl home/board-drop-question",
           "pl home/board-wait-dot",
           "pl home/card-action-feedback-accounts",
           "pl home/card-overlay-message-alone",
@@ -1315,6 +1317,7 @@
       },
       {
         "on": [
+          "en-XA home/board-drop-question",
           "en-XA home/board-wait-dot",
           "en-XA home/card-overlay-message-alone",
           "en-XA home/language-record",

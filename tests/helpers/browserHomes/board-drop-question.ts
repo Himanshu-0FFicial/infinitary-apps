@@ -1,6 +1,10 @@
 import { openDatabase } from "../../../src/core/storage/db";
 import { seedTask } from "../../../src/core/tasks/seedTask";
 import { TaskService } from "../../../src/core/tasks/taskService";
+import type { HomeRead } from "../browserFreshHome";
+
+/** The effects of dropping the task, which the board reads before it asks. */
+export const asked: HomeRead[] = [["inf:tasks:detail", ["dropped"]]];
 
 /** A Backlog longer than its page: `dropped`, unstarted, with `waiting` waiting on it. */
 export default function seed(

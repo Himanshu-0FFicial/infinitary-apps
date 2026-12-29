@@ -22,7 +22,7 @@ export function unmountBoard(): void {
  */
 export function mountBoard(
   board: TaskBoard,
-  options: { height?: number; detailOf?: (id: string) => Promise<TaskDetail> } = {},
+  options: { height?: number; detailOf?: (id: string) => TaskDetail } = {},
 ): HTMLElement {
   const style = document.createElement("style");
   style.textContent = `${panelStylesheet()}\n${boardCss}`;
@@ -40,8 +40,9 @@ export function mountBoard(
         const listener = rest.find((each) => typeof each === "function") as (v: unknown) => void;
         // The app answers a subscription on its own turn, after the view mounts.
         if (name === "tasks.board") queueMicrotask(() => listener(board));
-        if (name === "tasks.detail")
-          void options.detailOf?.((rest[0] as { id: string }).id).then(listener);
+        const { detailOf } = options;
+        if (name === "tasks.detail" && detailOf)
+          queueMicrotask(() => listener(detailOf((rest[0] as { id: string }).id)));
         return () => {};
       },
     },
