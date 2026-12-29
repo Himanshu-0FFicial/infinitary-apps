@@ -28,7 +28,8 @@ extension PhoneJourney {
         app.launchEnvironment["INFINITARY_TEST_CARD_ROW_PROBE"] = "1"
         try await launchJoined()
         labStep("A long card, read partway down")
-        let title = try XCTUnwrap(try await home("lab-long")["title"] as? String)
+        let long = try await home("lab-long")
+        let title = try XCTUnwrap(long["title"] as? String)
         showCard(title); waitForShownBodyRevealed()
         app.scrollViews["card-scroll"].swipeUp(); app.scrollViews["card-scroll"].swipeUp()
         let line = app.webViews.staticTexts["Line 1 of the long card"].firstMatch
