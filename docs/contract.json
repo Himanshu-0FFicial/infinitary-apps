@@ -1986,6 +1986,9 @@
                         }
                       ]
                     },
+                    "askId": {
+                      "type": "string"
+                    },
                     "through": {
                       "type": "string",
                       "const": "command"
@@ -2485,6 +2488,9 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "askId": {
+                      "type": "string"
                     },
                     "sent": {
                       "type": "object",

@@ -1661,6 +1661,16 @@ Edit puts the message's words in the box, in front of anything typed, marked Rep
 A mark already shown stays even if the minute ends while the captain edits, as on the Mac (`docs/task-capture.md`, "Taking back a message"), and goes once that message is no longer the newest or is taken back (`PhoneTakeBack.replaces`).
 The send carries `replaces`, so the computer takes the old message back as it keeps the new one, and the strip shows both at the tap.
 A message taken back reads Reverted before its faint bubble, its words struck, on the strip and in the Conversation, and a replacement folds the words it replaced under Edited in the Conversation; a reply withdrawn before any turn read the message reads Reverted before your first mate read it.
+While the first mate works, the box offers Interrupt (`PhoneInterrupt.swift`; `docs/composer.md`, "Interrupting your first mate"), as the computer says in `inf:firstmate:turn`.
+A computer too old to say so shows none, and neither does a phone that may change nothing.
+The button is a neutral circle with a filled rounded square (`interrupt-first-mate`), just before Call or Send, and before the button that puts the keyboard down while it is up.
+In an empty box it takes the field's end, so the hint stays where it was, or takes a shorter form that fits whole.
+A press names the turn the phone shows (`ReadOnlySession.interruptFirstmate`) and keeps the draft, its photos and its Replaces your last message mark.
+The button then rests and the first mate's line reads Interrupting… until the turn ends; a call goes on.
+Control-C on a hardware keyboard does the same while the box holds focus, before the button shows too, and a held key presses once.
+After three minutes without a word, a line under the box says for how long, with its own Interrupt, below any other notice there.
+Try again stands beside Interrupted on the strip and in the Conversation (`PhoneConversationRound.waitsAsk`), and the phone reads the last turn again after the press.
+When it was pressed on another screen, the next turn's start brings that read.
 Command-Return sends from either message field; native controls retain hardware-keyboard focus, VoiceOver and Dynamic Type.
 Send, and Command-Return through its shortcut, sends only what the button would, so a press that arrives before the emptied box draws, as a repeated key can, sends nothing (INF-7097).
 
