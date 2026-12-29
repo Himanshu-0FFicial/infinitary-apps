@@ -1,4 +1,4 @@
-import type { IncomingMessage } from "node:http";
+import type { Readable } from "node:stream";
 import type { Core } from "@core/index";
 import { seedTask } from "@core/tasks/seedTask";
 import { clearPhoneCards } from "./phoneCrewCards";
@@ -9,7 +9,7 @@ import { clearPhoneCards } from "./phoneCrewCards";
  * When the `request` says it `asks`, the card is on one task: `first` asks its two questions there, and `again` asks them a
  * second time beside the card that asked first, with a third boat to pick.
  */
-export async function raiseDraftCard(core: Core, earlier: number, request: IncomingMessage) {
+export async function raiseDraftCard(core: Core, earlier: number, request: Readable) {
   let sent = "";
   for await (const chunk of request) sent += chunk.toString();
   const { asks } = JSON.parse(sent || "{}") as { asks?: "first" | "again" };
