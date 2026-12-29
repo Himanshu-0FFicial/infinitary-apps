@@ -300,6 +300,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     ),
   },
   "src/main/host/linuxSecretCustody.ts": {
+    KEYRING_LIMIT_MS: physical(
+      "the operation ends as unavailable, a secret use asks again until the keyring answers, and Settings and the feed say it is not answering",
+    ),
     KEYRING_PROMPT_LIMIT_MS: physical("Unlock cancels the store's prompt and stops waiting on it, and the card offers Set up keyring again, whose next press opens a fresh prompt"),
   },
   "src/main/host/linuxPasswordStore.ts": {

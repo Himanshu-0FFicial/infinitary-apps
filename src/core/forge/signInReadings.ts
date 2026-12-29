@@ -21,6 +21,7 @@ export function intoOf(record: ForgeSignInRecord, kept: KeptSignIn): KeptSignIn 
 export function keptReason(problem: KeptProblem): string {
   if (problem === "absent") return "its kept sign-in cannot be opened on this computer";
   if (problem === "silent")
+    // i18n-exempt: a line of the health log, as the two beside it
     return "its kept sign-in could not be read: this computer's keyring is not answering";
   return "its kept sign-in could not be read now";
 }

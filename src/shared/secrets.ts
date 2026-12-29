@@ -375,12 +375,7 @@ export const secretsViewSchema = z.strictObject({
    * otherwise, or from an older home.
    */
   restart: z.literal(true).optional(),
-  /**
-   * That the store reads unavailable because this computer's keyring gives no
-   * answer (docs/secrets.md, "When the keyring does not answer"), so nothing
-   * here is locked or missing. Only Linux answers it; absent otherwise, or
-   * from an older home.
-   */
+  /** Unavailable only because the keyring gives no answer (docs/secrets.md, "When the keyring does not answer"). */
   unanswered: z.literal(true).optional(),
   /**
    * Whether Unlock and Set up keyring here take the keyring password typed
