@@ -7427,6 +7427,39 @@
                     "members",
                     "leftOut"
                   ]
+                },
+                "goesUp": {
+                  "type": "object",
+                  "properties": {
+                    "join": {
+                      "type": "string",
+                      "enum": [
+                        "retry",
+                        "fixes",
+                        "line"
+                      ]
+                    },
+                    "branch": {
+                      "type": "string"
+                    },
+                    "head": {
+                      "type": "string"
+                    },
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "at": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "join",
+                    "branch",
+                    "at"
+                  ]
                 }
               },
               "required": [
@@ -10971,6 +11004,39 @@
                       "at",
                       "members",
                       "leftOut"
+                    ]
+                  },
+                  "goesUp": {
+                    "type": "object",
+                    "properties": {
+                      "join": {
+                        "type": "string",
+                        "enum": [
+                          "retry",
+                          "fixes",
+                          "line"
+                        ]
+                      },
+                      "branch": {
+                        "type": "string"
+                      },
+                      "head": {
+                        "type": "string"
+                      },
+                      "members": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "at": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "join",
+                      "branch",
+                      "at"
                     ]
                   }
                 },
@@ -14912,6 +14978,39 @@
                   "members",
                   "leftOut"
                 ]
+              },
+              "goesUp": {
+                "type": "object",
+                "properties": {
+                  "join": {
+                    "type": "string",
+                    "enum": [
+                      "retry",
+                      "fixes",
+                      "line"
+                    ]
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "at": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "join",
+                  "branch",
+                  "at"
+                ]
               }
             },
             "required": [
@@ -18324,6 +18423,39 @@
                   "at",
                   "members",
                   "leftOut"
+                ]
+              },
+              "goesUp": {
+                "type": "object",
+                "properties": {
+                  "join": {
+                    "type": "string",
+                    "enum": [
+                      "retry",
+                      "fixes",
+                      "line"
+                    ]
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "at": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "join",
+                  "branch",
+                  "at"
                 ]
               }
             },
@@ -34883,6 +35015,39 @@
                   "at",
                   "members",
                   "leftOut"
+                ]
+              },
+              "goesUp": {
+                "type": "object",
+                "properties": {
+                  "join": {
+                    "type": "string",
+                    "enum": [
+                      "retry",
+                      "fixes",
+                      "line"
+                    ]
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "members": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "at": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "join",
+                  "branch",
+                  "at"
                 ]
               }
             },
