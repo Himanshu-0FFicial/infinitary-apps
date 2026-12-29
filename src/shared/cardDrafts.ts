@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { cardNotesSchema } from "./cardNotes";
 import { CARD_MAX_ANSWERS, CARD_REPLY_MAX_CHARS } from "./cards";
-import { frameAnswerSchema } from "./plugins/bridge";
+import { type FrameAnswer, frameAnswerSchema } from "./plugins/bridge";
 import { storedReviewModelPickSchema } from "./reviewModelPick";
 
 /**
@@ -19,6 +19,8 @@ import { storedReviewModelPickSchema } from "./reviewModelPick";
 export const CARD_DRAFTS = "card-drafts";
 /** The contract change that keeps an ended card's draft (`ended-card-drafts.md`). */
 export const ENDED_CARD_DRAFTS = "ended-card-drafts";
+/** The contract change that marks picks brought over from an ended card (`brought-over-picks.md`). */
+export const BROUGHT_OVER_PICKS = "brought-over-picks";
 
 const cardIdSchema = z.string().min(1).max(256);
 /** The card's opening a draft belongs to (`Card.lifecycleId`): a card reopened under its id starts a new one. */
@@ -49,6 +51,13 @@ export const cardDraftSchema = z.strictObject({
    * only to a client whose hello lists `ended-card-drafts`.
    */
   unsentPicks: z.number().int().nonnegative().max(CARD_MAX_ANSWERS).optional(),
+  /**
+   * The questions, by name, that still hold the pick the captain left unsent
+   * on an ended card that asked the same, on an open card only and absent when
+   * none does; a pick they change leaves the list for good. Sent only to a
+   * client whose hello lists `brought-over-picks`.
+   */
+  broughtOver: z.array(frameAnswerSchema.shape.name).max(CARD_MAX_ANSWERS).optional(),
 });
 export type CardDraft = z.infer<typeof cardDraftSchema>;
 
@@ -99,6 +108,11 @@ export type CardDraftChanged = z.infer<typeof cardDraftChangedSchema>;
 
 export function emptyDraft(cardId: string): CardDraft {
   return { cardId, revision: 0, answers: [], words: "", notes: [] };
+}
+
+/** What clearing the picks brought over writes: each of those questions back to no pick, any other left as it is. */
+export function broughtOverCleared(broughtOver: readonly string[]): FrameAnswer[] {
+  return broughtOver.map((name) => ({ name, values: [], changed: false }));
 }
 
 /** Whether an ended card's draft holds anything the captain has not sent, which its Send my answers sends. */

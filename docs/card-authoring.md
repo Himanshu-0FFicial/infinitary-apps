@@ -1684,6 +1684,37 @@ an outside report of eight cards whose unsent picks went when their author withd
 
 `close_card`'s description tells every author to revise the card when they want to ask its question again, since a revision keeps what was entered on it.
 
+### A question asked again
+
+A new decision card that repeats a question starts with the captain's earlier picks,
+while an ended card of the same author on the same task still holds them unsent (INF-19801's approved plan).
+
+- `CarriedPicks` (`src/core/orchestrator/carriedPicks.ts`) is the one rule.
+  It reads the unsent picks of each ended card with the new card's author and task,
+  and takes those whose question the new card asks too:
+  the same control name and the same option values, in any order, single or multiple alike (`cardChoiceQuestions` and `sameChoiceQuestion`, `src/core/pi/cardLint.ts`).
+  Option labels and the question's wording may differ.
+  A question that matches in part brings nothing.
+  When two ended cards both hold a pick for a question on the new card, no question on it is filled, since nothing says which card the captain meant.
+- Only picks go over: a tick, a chosen row and the captain's own words under Something else where the new question offers that row too.
+  Text fields, words in the card's own field, notes, a review model pick and an answer emptied by hand stay on the ended card.
+- A crewmate's card takes them as it first arrives on the stage (`CardRelease.release`), so a card asked again before its author withdraws the old one in the same turn has them too.
+  The first mate's card takes them as it goes up (`CardEmits`).
+  A card the captain has already seen takes nothing.
+- The picks are written as the new card's draft through `CardDrafts.giveBack`,
+  so every window and phone shows them as it shows any unsent pick, and a press sends them as usual.
+  A `brought:<name>` row beside each marks it as brought over until the captain changes that question,
+  and a `moved:<name>` row on the ended card marks its pick as given away:
+  the ended card still shows the pick, no longer counts it as unsent, and counts it again once the captain changes it there.
+- `CardDraft.broughtOver` names the marked questions, which a window or phone reads only when its hello lists the `brought-over-picks` change.
+  The foot then says how many picks were brought over from the card that ended, with Clear (`src/renderer/src/cards/BroughtOver.tsx`),
+  also ⌥⌘Z (`cards.clear-brought-over`).
+  Clear is an ordinary change of the draft: each marked question goes back to how its author wrote it, with its Default where it has one.
+  Nothing goes back to the ended card.
+- No agent can tell that anything was brought over, by the same rule as "What you left on a card that ended":
+  the rows stay in `card_drafts`, and the card, the tool's answer and the author's context read the same with and without them.
+- `endedDraft.bounded.test.ts` puts up every new card in its bound at the end of each order of events, and checks that no value reaches a question whose name or options differ and that nothing an agent reads changes.
+
 ### A question its task's close took down
 
 A task can end before the captain answers its question: it fails, another task takes it over, or someone else closes it.

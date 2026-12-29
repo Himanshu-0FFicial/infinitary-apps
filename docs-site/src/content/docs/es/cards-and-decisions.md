@@ -137,6 +137,10 @@ La tarjeta dice cuántas opciones están sin enviar y muestra **Enviar mis respu
 **Enviar mis respuestas** las envía a su autor en una sola respuesta; **Cerrar** elimina las opciones sin enviar y envía lo que escribiste como respuesta.
 Puedes apartar esa tarjeta sin perder nada de eso, y una que ya habías apartado sigue apartada, marcada como terminada.
 
+Si el autor hace la misma pregunta con las mismas opciones en una tarjeta nueva mientras la terminada sigue a la vista, la nueva empieza con lo que ya habías elegido.
+Dice cuántas opciones se trajeron, y **Borrar** las quita.
+Su autor no se entera, y no se envía nada hasta que pulsas uno de los botones de la tarjeta o envías una respuesta.
+
 ## Señalar una parte de una tarjeta {#pointing-at-part-of-a-card}
 
 Para decir de qué parte de una tarjeta hablan tus palabras, señálala.

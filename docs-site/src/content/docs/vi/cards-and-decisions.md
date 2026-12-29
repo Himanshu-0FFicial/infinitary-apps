@@ -137,6 +137,10 @@ Thẻ cho biết còn bao nhiêu lựa chọn chưa gửi và hiện **Gửi cá
 **Gửi các câu trả lời của tôi** gửi chúng cho người viết trong một câu trả lời; **Đóng** xóa các lựa chọn chưa gửi và gửi những gì bạn đã gõ dưới dạng câu trả lời.
 Bạn có thể đặt thẻ như vậy sang một bên mà vẫn giữ những điều chưa gửi, và thẻ bạn đã đặt sang một bên từ trước vẫn nằm ở đó, được đánh dấu là đã kết thúc.
 
+Nếu người viết hỏi lại cùng câu hỏi với cùng các lựa chọn trên một thẻ mới khi thẻ đã kết thúc vẫn còn đó, thẻ mới bắt đầu với những gì bạn đã chọn trước đây.
+Thẻ cho biết có bao nhiêu lựa chọn được mang sang, và **Xóa** sẽ bỏ chúng đi.
+Người viết không được báo về việc này, và không có gì được gửi cho đến khi bạn nhấn một nút trên thẻ hoặc gửi câu trả lời.
+
 ## Chỉ vào một phần của thẻ {#pointing-at-part-of-a-card}
 
 Để nói lời của bạn nhắm tới phần nào của thẻ, hãy chỉ vào phần đó.

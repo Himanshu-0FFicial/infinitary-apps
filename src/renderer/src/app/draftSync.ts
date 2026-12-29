@@ -87,6 +87,8 @@ export type DraftDeps = {
   ended: (cardId: string) => boolean;
   /** An ended card's picks not sent, as the first mate's computer counts them; undefined for an open one's draft. */
   unsentPicks: (cardId: string, picks: number | undefined) => void;
+  /** The questions holding a pick brought over from an ended card, as the first mate's computer names them. */
+  broughtOver: (cardId: string, names: readonly string[]) => void;
   /** Shows another window's change here; its write may reach `changed` before it returns. */
   apply: (cardId: string, parts: DraftParts) => void;
   send: (cardId: string, change: CardDraftChange) => Promise<CardDraftChanged>;
@@ -467,6 +469,7 @@ export class DraftSync {
     if (!stale) {
       this.heard.set(cardId, draft);
       this.deps.unsentPicks(cardId, draft.unsentPicks);
+      this.deps.broughtOver(cardId, draft.broughtOver ?? []);
     }
     this.persist(cardId);
     if (take.size === 0) return;

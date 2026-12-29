@@ -50541,6 +50541,15 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 256
+            },
+            "broughtOver": {
+              "maxItems": 256,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
             }
           },
           "required": [
@@ -51398,6 +51407,15 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 256
+                  },
+                  "broughtOver": {
+                    "maxItems": 256,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
                   }
                 },
                 "required": [
@@ -212262,6 +212280,15 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 256
+          },
+          "broughtOver": {
+            "maxItems": 256,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
           }
         },
         "required": [

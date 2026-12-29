@@ -463,6 +463,12 @@ ${FRAME_QUESTION_SCRIPT}
     });
     if (due.length > 0) fillForm(due, true);
   }
+  function asWritten(control) {
+    var kind = kindOf(control);
+    if (kind === "radio" || kind === "checkbox") control.checked = control.defaultChecked;
+    else if (kind === "select") for (var i = 0; i < control.options.length; i++) control.options[i].selected = control.options[i].defaultSelected;
+    else control.value = (kind === "hidden" ? form.first.get(control) : control.defaultValue) || "";
+  }
   // A draft by name: a new document's (\`live\` false), or another window's
   // change to the body on screen (\`live\` true), which waits on the
   // question being typed in and takes back a field emptied to its proposal.
@@ -505,8 +511,18 @@ ${FRAME_QUESTION_SCRIPT}
       delete form.unshown[answer.name];
       // A skip is the card's own proposal: a live form leaves the question
       // untouched, so it still shows and sends its Default; a past card
-      // draws the Default the skip sent.
-      if (answer.skipped && !form.locked) return;
+      // draws the Default the skip sent. One that held a pick had it cleared,
+      // as if never made (Clear on picks brought over): unlike a question a
+      // person emptied, it stands as the card wrote it, and may be skipped.
+      if (answer.skipped && !form.locked) {
+        if (!live || form.touched[answer.name] !== true) return;
+        form.touched[answer.name] = false;
+        group.controls.forEach(function (control) {
+          asWritten(control);
+          touched.push(control);
+        });
+        return;
+      }
       if (!live && !answer.changed && group.controls.every(function (control) { var kind = kindOf(control); return kind === "text" || kind === "hidden"; })) return;
       var values = answer.values.map(String);
       // A restored change the captain made is still the captain's: an

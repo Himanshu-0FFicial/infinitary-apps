@@ -167,6 +167,21 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandCardsReviewModelWords());
     },
   },
+  // The shown card's Clear beside the picks brought over from an ended card
+  // (docs/card-authoring.md, "A question asked again").
+  "cards.clear-brought-over": {
+    get label() {
+      return m.commandCardsClearBroughtOver();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "edit",
+    keys: [{ key: "z", meta: true, alt: true }],
+    get searchWords() {
+      return searchWords(m.commandCardsClearBroughtOverWords());
+    },
+  },
   // The window's parts in turn (docs/keyboard.md, "Parts of the window"):
   // F6 as other desktop apps move between their panes. A function key needs
   // no modifier; on a Mac it may need Fn, so it can be changed like any key.

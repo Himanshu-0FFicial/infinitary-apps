@@ -1,23 +1,25 @@
-import { type CardDraft, ENDED_CARD_DRAFTS } from "@shared/cardDrafts";
+import { BROUGHT_OVER_PICKS, type CardDraft, ENDED_CARD_DRAFTS } from "@shared/cardDrafts";
 import { REVIEW_MODEL_MENU } from "@shared/reviewModels";
 import { contractChange, listsChange } from "./contractChanges";
 
 /**
  * What a card's draft gained after drafts themselves: the review button's
- * model pick (`review-model-menu.md`) and an ended card's count of picks not
- * sent (`ended-card-drafts.md`). A view from before either reads a draft
+ * model pick (`review-model-menu.md`), an ended card's count of picks not
+ * sent (`ended-card-drafts.md`) and the picks a new card was given from one
+ * (`brought-over-picks.md`). A view from before one of them reads a draft
  * strictly, so one field it does not know would leave every draft unreadable
  * there: it is sent without it.
  */
 export const REVIEW_MODEL_MENU_CHANGE = contractChange(REVIEW_MODEL_MENU);
 const ENDED_CARD_DRAFTS_CHANGE = contractChange(ENDED_CARD_DRAFTS);
+const BROUGHT_OVER_PICKS_CHANGE = contractChange(BROUGHT_OVER_PICKS);
 
 /** One draft as a client reads it: without each field whose change its hello does not list. */
 export function draftFor(
   draft: CardDraft,
   changes: readonly string[] | null | undefined,
 ): CardDraft {
-  const { reviewModel, unsentPicks, ...kept } = draft;
+  const { reviewModel, unsentPicks, broughtOver, ...kept } = draft;
   return {
     ...kept,
     ...(reviewModel !== undefined && listsChange(changes, REVIEW_MODEL_MENU_CHANGE)
@@ -25,6 +27,9 @@ export function draftFor(
       : {}),
     ...(unsentPicks !== undefined && listsChange(changes, ENDED_CARD_DRAFTS_CHANGE)
       ? { unsentPicks }
+      : {}),
+    ...(broughtOver !== undefined && listsChange(changes, BROUGHT_OVER_PICKS_CHANGE)
+      ? { broughtOver }
       : {}),
   };
 }

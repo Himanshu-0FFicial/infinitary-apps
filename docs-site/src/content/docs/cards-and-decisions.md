@@ -137,6 +137,10 @@ The card says how many picks are not sent and shows **Send my answers** beside *
 **Send my answers** sends them to its author as one reply; **Close** deletes the picks not sent, and sends what you typed as a reply.
 You can put such a card aside with them still on it, and one you had already put aside stays there, marked as ended.
 
+If the author asks the same question with the same choices on a new card while the ended one is still up, the new card starts with your earlier picks.
+It says how many picks were brought over, and **Clear** removes them.
+Its author is not told, and nothing is sent until you press one of the card's buttons or send a reply.
+
 ## Pointing at part of a card
 
 To say which part of a card your words are about, point at it.

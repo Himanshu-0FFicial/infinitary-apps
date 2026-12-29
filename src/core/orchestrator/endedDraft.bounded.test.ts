@@ -16,13 +16,26 @@
  * back; and every order of up to four with a put-off by the captain's reply
  * as the ending, whose card up counts only what they entered after it.
  * Expected values are kept by this file's own few lines, from the steps alone.
+ *
+ * Rule (the same plan, part carry-picks): a new decision card takes a pick
+ * only from the one ended card of its author and task that asked the question
+ * under the same name with exactly the same options; no other value reaches
+ * it, two such cards bring nothing over, and nothing an agent reads changes.
+ *
+ * Bounded over the same writers with `CarriedPicks`: every pair of up to two
+ * ended cards over eight ways to ask and four entries, against each of the
+ * eight on the new card, by either author on either of two tasks; and every
+ * order of up to five of a pick, the other pick, a withdrawal, asking again,
+ * clearing, a restart and a Close.
  */
+import { broughtOverCleared } from "@shared/cardDrafts";
 import type { Card } from "@shared/cards";
 import type { FrameAnswer } from "@shared/plugins/bridge";
 import { describe, expect, it } from "vitest";
 import { CardStore } from "../storage/cardStore";
 import { openInMemoryDatabase } from "../storage/db";
 import { CardDrafts } from "./cardDrafts";
+import { CarriedPicks } from "./carriedPicks";
 import { EndedCards } from "./endedCards";
 
 const ENTERED = ["thursday", "friday", "words", "withdraw", "restart", "close"] as const;
@@ -77,6 +90,19 @@ function* orders(): Generator<Step[]> {
       last = last.flatMap((before) => steps.map((step) => [...before, step]));
       yield* last;
     }
+  }
+}
+
+/** Every table but the drafts' own, whole: a card's row, its evidence, its events and every published view. */
+function expectOnlyDraftsHoldIt(db: ReturnType<typeof openInMemoryDatabase>) {
+  const tables = db
+    .prepare<[], { name: string }>(
+      "SELECT name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT IN ('card_drafts') AND name NOT LIKE 'sqlite_%'",
+    )
+    .all();
+  for (const { name } of tables) {
+    const rows = db.prepare(`SELECT * FROM "${name}"`).all();
+    expect(JSON.stringify(rows).includes(MARK), name).toBe(false);
   }
 }
 
@@ -212,15 +238,275 @@ describe("what the captain entered on a card that ended", () => {
     );
     expect(keptAfterEnd).toBeGreaterThan(0);
     expect(movedAside).toBeGreaterThan(0);
-    // Every table but the drafts' own, whole: a card's row, its evidence, its events and every published view.
-    const tables = db
-      .prepare<[], { name: string }>(
-        "SELECT name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT IN ('card_drafts') AND name NOT LIKE 'sqlite_%'",
-      )
-      .all();
-    for (const { name } of tables) {
-      const rows = db.prepare(`SELECT * FROM "${name}"`).all();
-      expect(JSON.stringify(rows).includes(MARK), name).toBe(false);
+    expectOnlyDraftsHoldIt(db);
+  });
+});
+
+type Ask = {
+  name: string;
+  options: readonly string[];
+  as: "radio" | "checkbox" | "select";
+  writeIn?: true;
+};
+const D = ["thursday", "friday"] as const;
+const ASKS: readonly Ask[] = [
+  { name: "day", options: D, as: "radio", writeIn: true },
+  { name: "day", options: ["friday", "thursday"], as: "select" },
+  { name: "day", options: D, as: "checkbox", writeIn: true },
+  { name: "day", options: ["thursday"], as: "radio", writeIn: true },
+  { name: "day", options: ["thursday", "friday", "monday"], as: "radio", writeIn: true },
+  { name: "day", options: ["thursday", "Friday"], as: "radio", writeIn: true },
+  { name: "start-day", options: D, as: "radio", writeIn: true },
+  { name: "Day", options: D, as: "radio", writeIn: true },
+];
+/** What the captain left there, in values or in their own words. */
+const ENTRIES = [
+  { values: [] },
+  { values: ["thursday"] },
+  { values: ["thursday", "friday"] },
+  { values: [], written: WORDS },
+] as const satisfies readonly { values: readonly string[]; written?: string }[];
+type Left = { ask: Ask; entry: (typeof ENTRIES)[number] };
+
+function bodyOf({ name, options, as, writeIn }: Ask): string {
+  if (as === "select")
+    return `<select name="${name}"><option value="">Choose</option>${options.map((value) => `<option value="${value}">${value}</option>`).join("")}</select>`;
+  const row = (value: string, more = "") =>
+    `<label><input type="${as}" name="${name}" value="${value}"${more}> ${value}</label>`;
+  return `<fieldset><legend>Start day</legend>${options.map((value) => row(value)).join("")}${writeIn ? row("other", " data-inf-write-in") : ""}</fieldset>`;
+}
+
+/** Whether a question can show an entry, from the shapes above alone. */
+const canHold = (ask: Ask, { values, written }: Left["entry"] & { written?: string }) =>
+  written
+    ? ask.writeIn === true
+    : values.length > 0 && (values.length === 1 || ask.as === "checkbox");
+const sameAsk = (a: Ask, b: Ask) =>
+  a.name === b.name &&
+  new Set([...a.options, ...b.options]).size === a.options.length &&
+  a.options.length === b.options.length;
+
+function carrying(db: ReturnType<typeof openInMemoryDatabase>, open: readonly Card[] = []) {
+  const store = new CardStore(db);
+  const drafts = new CardDrafts(db, () => {});
+  const shown: Card[] = [...open];
+  const ended = new EndedCards(
+    store,
+    { snapshot: () => shown, scheduleBroadcast: () => {} },
+    undefined,
+    { tasks: { together: (write) => write() }, endedDrafts: drafts },
+  );
+  ended.restore();
+  const carried = new CarriedPicks(ended, drafts);
+  const gone = (id: string) => {
+    shown.splice(
+      shown.findIndex((one) => one.id === id),
+      1,
+    );
+  };
+  return {
+    store,
+    drafts,
+    ended,
+    /** A new card as its owner puts one up: its row, then what it is given. */
+    raise(up: Card) {
+      const found = carried.find(up);
+      store.upsert(up);
+      carried.give(up, found);
+      shown.push(up);
+    },
+    withdraw(id: string) {
+      const left = ended.leaving(id);
+      const kept = db.transaction(() => {
+        store.resolve(id, "withdrawn");
+        return ended.end(left, { by: "crewmate", reason: "Asked again elsewhere." }, 2000);
+      })();
+      ended.hold(id, kept);
+      gone(id);
+    },
+    gone,
+    enter(id: string, answers: FrameAnswer[]) {
+      const since = drafts.of(id).revision;
+      expect(drafts.change(id, { since, lifecycle: "opening-1", answers })).toHaveProperty("draft");
+    },
+  };
+}
+
+describe("a new card that asks what an ended one asked", () => {
+  it("takes a value only for the same name and options, from one ended card of its author and task", () => {
+    const db = openInMemoryDatabase();
+    const app = carrying(db);
+    const none: Left[] = [];
+    const lefts = ASKS.flatMap((ask) => ENTRIES.map((entry): Left => ({ ask, entry })));
+    const pairs = [
+      none,
+      ...lefts.map((one) => [one]),
+      ...lefts.flatMap((a) => lefts.map((b) => [a, b])),
+    ];
+    const others = [
+      { author: "crewmate", taskId: "survey" },
+      { author: "firstmate", taskId: "survey" },
+      { author: "crewmate", taskId: "buoys" },
+    ] as const;
+    let cases = 0;
+    let brought = 0;
+    // Two ended cards of another author or task differ from one in nothing this check reads.
+    for (const { author, taskId } of others)
+      for (const pair of author === "crewmate" && taskId === "survey"
+        ? pairs
+        : pairs.filter((one) => one.length < 2)) {
+        const ended = pair.map(({ ask, entry }, at) => {
+          const id = `ended-${cases}-${at}`;
+          app.raise({ ...card(id, false), actions: [], body: bodyOf(ask) });
+          app.enter(id, [
+            {
+              name: ask.name,
+              changed: true,
+              ...entry,
+              values: [...entry.values],
+              labels: entry.values.map(() => MARK),
+            },
+          ]);
+          app.withdraw(id);
+          return { id, ask, entry };
+        });
+        for (const ask of ASKS) {
+          const label = `${author} on ${taskId}: ${JSON.stringify([ask, pair])}`;
+          const id = `new-${cases}`;
+          const up = { ...card(id, false), author, taskId, body: bodyOf(ask) };
+          db.exec("SAVEPOINT asked");
+          app.raise(up);
+          const matching =
+            author === "crewmate" && taskId === "survey"
+              ? ended.filter((one) => sameAsk(one.ask, ask) && canHold(ask, one.entry))
+              : [];
+          const from = matching.length === 1 ? matching[0] : undefined;
+          const read = app.drafts.of(id);
+          expect(
+            read.answers.map(({ name, values, written }) => ({ name, values, written })),
+            label,
+          ).toEqual(
+            from
+              ? [
+                  {
+                    name: ask.name,
+                    values: from.entry.values,
+                    written: "written" in from.entry ? from.entry.written : undefined,
+                  },
+                ]
+              : [],
+          );
+          expect(read.broughtOver, label).toEqual(from ? [ask.name] : undefined);
+          for (const one of ended)
+            expect(app.drafts.of(one.id).unsentPicks, label).toBe(one === from ? 0 : 1);
+          expect(
+            JSON.stringify(ended.map((one) => app.ended.told.get(one.id))),
+            label,
+          ).not.toContain(MARK);
+          brought += from ? 1 : 0;
+          cases += 1;
+          app.gone(id);
+          db.exec("ROLLBACK TO asked; RELEASE asked");
+        }
+        for (const one of ended) app.ended.closedByCaptain(one.id);
+      }
+    expect(cases).toBe(8 * (1 + 32 + 32 ** 2) + 2 * 8 * (1 + 32));
+    expect(brought).toBeGreaterThan(0);
+    expectOnlyDraftsHoldIt(db);
+  });
+
+  it("moves one pick from card to card in any order of steps, counted unsent on one card at most", () => {
+    const db = openInMemoryDatabase();
+    const steps = ["thursday", "friday", "withdraw", "ask", "clear", "restart", "close"] as const;
+    const body = bodyOf(ASKS[0] as Ask);
+    type Asked = {
+      id: string;
+      state: "open" | "ended" | "gone";
+      day?: string | undefined;
+      /** It holds a pick from an ended card, untouched. */
+      brought?: true | undefined;
+      /** The pick a newer card took from it. */
+      moved?: string | undefined;
+    };
+    let last: (typeof steps)[number][][] = [[]];
+    let cases = 0;
+    let carried = 0;
+    let twoLeft = 0;
+    for (let length = 1; length <= 5; length += 1) {
+      last = last.flatMap((before) => steps.map((step) => [...before, step]));
+      for (const order of last) {
+        const label = order.join(", ");
+        const task = `survey-${cases}`;
+        const cardOf = (at: number) => ({ ...card(`${task}-${at}`, false), taskId: task, body });
+        let app = carrying(db);
+        const asked: Asked[] = [];
+        const isUnsent = (one: Asked) =>
+          one.state === "ended" && one.day !== undefined && one.day !== one.moved;
+        const ask = () => {
+          const left = asked.filter(isUnsent);
+          twoLeft += left.length > 1 ? 1 : 0;
+          const next: Asked = { id: cardOf(asked.length).id, state: "open" };
+          const [from] = left;
+          if (from && left.length === 1) {
+            next.day = from.day;
+            next.brought = true;
+            from.moved = from.day;
+            carried += 1;
+          }
+          app.raise(cardOf(asked.length));
+          asked.push(next);
+        };
+        ask();
+        for (const step of order) {
+          const open = asked.find((one) => one.state === "open");
+          const ended = asked.filter((one) => one.state === "ended");
+          if (step === "ask") {
+            if (!open) ask();
+          } else if (step === "withdraw") {
+            if (!open) continue;
+            app.withdraw(open.id);
+            open.state = "ended";
+          } else if (step === "restart")
+            app = carrying(db, open ? [cardOf(asked.indexOf(open))] : []);
+          else if (step === "clear") {
+            if (!open?.brought) continue;
+            app.enter(open.id, broughtOverCleared(["day"]));
+            open.day = undefined;
+            open.brought = undefined;
+          } else if (step === "close") {
+            const [oldest] = ended;
+            if (!oldest) continue;
+            app.ended.closedByCaptain(oldest.id);
+            oldest.state = "gone";
+            oldest.day = undefined;
+          } else {
+            // On the open card, else on the newest one still up.
+            const on = open ?? ended.at(-1);
+            if (!on) continue;
+            app.enter(on.id, [{ name: "day", values: [step], labels: [MARK], changed: true }]);
+            if (on.day !== step) on.brought = undefined;
+            on.day = step;
+          }
+          for (const one of asked) {
+            const read = app.drafts.of(one.id);
+            expect(
+              read.answers.flatMap((answer) => answer.values),
+              label,
+            ).toEqual(one.day ? [one.day] : []);
+            expect(read.broughtOver, label).toEqual(
+              one.state === "open" && one.brought ? ["day"] : undefined,
+            );
+            if (one.state === "ended") expect(read.unsentPicks, label).toBe(isUnsent(one) ? 1 : 0);
+          }
+        }
+        // The next order's restart reads no card of this one.
+        for (const one of asked) if (one.state === "ended") app.ended.closedByCaptain(one.id);
+        cases += 1;
+      }
     }
+    expect(cases).toBe(7 + 7 ** 2 + 7 ** 3 + 7 ** 4 + 7 ** 5);
+    expect(carried).toBeGreaterThan(0);
+    expect(twoLeft).toBeGreaterThan(0);
+    expectOnlyDraftsHoldIt(db);
   });
 });

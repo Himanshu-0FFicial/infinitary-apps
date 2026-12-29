@@ -44,6 +44,7 @@ import { AskedLine } from "../../cards/AskedLine";
 import { afterMergeParts } from "../../cards/afterMergeStrip";
 import { pressQueuedNote } from "../../cards/annotationBridge";
 import { answersLine } from "../../cards/answersLine";
+import { BroughtOver } from "../../cards/BroughtOver";
 import { bridgeActionIds } from "../../cards/bridgeActions";
 import { CardAttachment } from "../../cards/CardAttachment";
 import { CardCapture, useCardCaptureShown } from "../../cards/CardCapture";
@@ -487,8 +488,11 @@ export function StackedCard({
       : null;
   const unsentLine =
     sendsAnswers && unsentPicks > 0 ? m.cardEndedUnsentPicks({ count: unsentPicks }) : null;
+  // The picks this card started with, on the choices they would go with (never a past or bare card).
+  const broughtOver = useShellStore((s) => s.broughtOver[card.id]?.length ?? 0);
+  const broughtLine = !bare && !confirming && card.actions.length > 0 && broughtOver > 0;
   // The line at the left, before the choices: the hold's or what goes with them.
-  const footLine = filesFirst || carriedLine !== null;
+  const footLine = filesFirst || carriedLine !== null || broughtLine;
   // Chat ends the choices wherever the card's field is drawn: under the card's
   // own field, or in the thread's slot under its field (INF-924, INF-9039).
   const chat =
@@ -881,6 +885,9 @@ export function StackedCard({
           </span>
         )}
         {!confirming && !lift && queueNode}
+        {broughtLine && (
+          <BroughtOver cardId={card.id} picks={broughtOver} disabled={Boolean(pending)} />
+        )}
         {filesFirst && (card.actions.length > 0 || noteDone) && (
           <span
             data-card-files-first=""

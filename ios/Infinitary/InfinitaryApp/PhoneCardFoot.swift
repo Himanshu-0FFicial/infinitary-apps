@@ -164,6 +164,7 @@ extension PhoneCardPane {
             if !card.isPast, let secrets, let use = secrets.use(card: card.id, answers: host.reading["answers"].list) {
                 approvalFoot(use, secrets)
             } else if !card.actions.isEmpty {
+                if broughtOver > 0 { broughtOverLine }
                 PhoneChoiceRow {
                     // The Mac's Chat on a card with a masked field: the reply is typed on the thread's back, never beside it.
                     if takesReply && !showsBack && PhoneSecretAsk.of(card) != nil {
@@ -195,6 +196,24 @@ extension PhoneCardPane {
                     }
                 }
             }
+    }
+
+    /// The picks the card started with from an ended card that asked the same, and the one press that clears them
+    /// (docs/ios.md, "Unsent picks on the phone").
+    var broughtOverLine: some View {
+        HStack(spacing: PhoneTheme.space2) {
+            Text(PhoneMessages.cardBroughtOver(count: broughtOver))
+                .font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("card-brought-over")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button { if !endsTypingInstead() { session.cardDrafts.clearBroughtOver(card.id) } } label: {
+                Text(PhoneMessages.cardBroughtOverClear()).font(PhoneFont.callout)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).foregroundStyle(PhoneTheme.accent)
+            .disabled(host.changing || !host.cardReady || carry.holds)
+            .accessibilityLabel(PhoneMessages.commandCardsClearBroughtOver())
+            .accessibilityIdentifier("card-brought-over-clear")
+        }
     }
 
     /// The model picked on a review button, which the button shows and its press carries.

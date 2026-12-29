@@ -995,6 +995,9 @@ export function stackSlice(set: ShellSet, get: ShellGet): StackSlice {
           unsentPicks: Object.fromEntries(
             Object.entries(s.unsentPicks).filter(([id]) => present.has(id)),
           ),
+          broughtOver: Object.fromEntries(
+            Object.entries(s.broughtOver).filter(([id]) => present.has(id)),
+          ),
           cardDrags: Object.fromEntries(
             Object.entries(s.cardDrags).filter(
               ([id]) => present.has(id) || s.records.some((r) => id === heldEntryId(r)),

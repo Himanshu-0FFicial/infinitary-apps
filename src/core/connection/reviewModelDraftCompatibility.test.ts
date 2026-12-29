@@ -1,4 +1,5 @@
 import {
+  BROUGHT_OVER_PICKS,
   CARD_DRAFTS,
   type CardDraft,
   cardDraftSchema,
@@ -16,7 +17,11 @@ import type { CoreDispatch } from "../dispatcher";
 // listing the change gets it whole.
 
 /** A draft as a window from before the change reads it. */
-const olderDraft = cardDraftSchema.omit({ reviewModel: true, unsentPicks: true });
+const olderDraft = cardDraftSchema.omit({
+  reviewModel: true,
+  unsentPicks: true,
+  broughtOver: true,
+});
 
 const draft: CardDraft = {
   cardId: "card-1",
@@ -88,4 +93,24 @@ it("sends the count of picks not sent only to a window listing its change", asyn
   });
   expect(await older.invoke("inf:cards:drafts", [])).toEqual([withoutPick]);
   expect(await current.invoke("inf:cards:drafts", [])).toEqual([ended]);
+});
+
+// `brought-over-picks.md`: a window from before that change reads a draft strictly too, so it gets a
+// new card's draft with its picks but without which of them were brought over.
+it("says which picks were brought over only to a window listing its change", async () => {
+  const given: CardDraft = { ...withoutPick, broughtOver: ["harbour"] };
+  const at = await home({
+    dispatch: (async (channel) => {
+      if (channel === "inf:cards:drafts") return [given];
+      throw new Error("Unexpected request");
+    }) as CoreDispatch,
+  });
+  const older = await connectClient(await at.join(), {
+    changes: [CARD_DRAFTS, REVIEW_MODEL_MENU, ENDED_CARD_DRAFTS],
+  });
+  const current = await connectClient(await at.join(), {
+    changes: [CARD_DRAFTS, BROUGHT_OVER_PICKS],
+  });
+  expect(await older.invoke("inf:cards:drafts", [])).toEqual([withoutPick]);
+  expect(await current.invoke("inf:cards:drafts", [])).toEqual([given]);
 });

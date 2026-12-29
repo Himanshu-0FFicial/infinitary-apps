@@ -39,6 +39,8 @@
   "commandCardsChoice3Words": "karta, tlačítko",
   "commandCardsChoice4": "Stisknout čtvrtou volbu",
   "commandCardsChoice4Words": "karta, tlačítko",
+  "commandCardsClearBroughtOver": "Vymazat převzaté volby",
+  "commandCardsClearBroughtOverWords": "volby, dřívější, ukončená, zpět, obnovit, odebrat",
   "commandCardsCursor": "Pohybovat kurzorem v kartě",
   "commandCardsCursorWords": "kurzor, normální režim, vim, textový kurzor, pohyb, kopírovat",
   "commandCardsDecline": "Ukončit kartu bez výběru volby",

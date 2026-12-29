@@ -39,6 +39,8 @@
   "commandCardsChoice3Words": "카드, 버튼",
   "commandCardsChoice4": "네 번째 선택지 누르기",
   "commandCardsChoice4Words": "카드, 버튼",
+  "commandCardsClearBroughtOver": "가져온 선택 지우기",
+  "commandCardsClearBroughtOverWords": "선택, 이전, 끝난, 되돌리기, 초기화, 제거",
   "commandCardsCursor": "카드에서 커서 이동",
   "commandCardsCursorWords": "커서, 노멀, vim, 이동, 복사",
   "commandCardsDecline": "어떤 선택지도 고르지 않고 카드 끝내기",

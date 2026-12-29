@@ -134,6 +134,8 @@ export type WindowFacts = {
   taskSwitchModel?: boolean;
   /** The shown card's Critique, Advise or Review carefully draws its model menu's chevron. */
   cardsReviewModel?: boolean;
+  /** The shown card holds picks brought over from an ended card, with their Clear. */
+  cardsBroughtOver?: boolean;
   /** The shown record offers Close as done (INF-3169's plan, piece 3). */
   taskCloseDone?: boolean;
   /**
@@ -295,6 +297,7 @@ function choiceRefusals(): {
 
 const WAITS_FOR_CARD = new Set<ShellCommandId>([
   ...CARD_CHOICE_COMMANDS,
+  "cards.clear-brought-over",
   "cards.done",
   "cards.decline",
   "cards.minimize",
@@ -519,6 +522,8 @@ const REFUSALS: Readonly<
     facts.taskSwitchModel ? null : m.refuseShowAStartedTaskThatCanSwitchModel(),
   "cards.review-model": (_s, facts) =>
     facts.cardsReviewModel ? null : m.refuseShowACardWithAModelMenu(),
+  "cards.clear-brought-over": (_s, facts) =>
+    facts.cardsBroughtOver ? null : m.refuseThisCardHasNoBroughtPicks(),
   "task.close-done": (_s, facts) =>
     facts.taskCloseDone ? null : m.refuseShowAStartedTasksRecordFirst(),
   "task.edit-tags": (_s, facts) =>

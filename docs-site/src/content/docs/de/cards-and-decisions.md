@@ -137,6 +137,10 @@ Die Karte sagt, wie viele Auswahlen nicht gesendet sind, und zeigt **Meine Antwo
 **Meine Antworten senden** schickt sie dem Verfasser als eine Antwort; **Schließen** löscht die nicht gesendeten Auswahlen und sendet, was du getippt hast, als Antwort.
 Du kannst eine solche Karte mit allem darauf beiseitelegen, und eine, die du schon beiseitegelegt hattest, bleibt dort und ist als beendet markiert.
 
+Stellt der Verfasser dieselbe Frage mit denselben Antworten auf einer neuen Karte, während die beendete noch da ist, beginnt die neue Karte mit deiner früheren Auswahl.
+Sie sagt, wie viele Auswahlen übernommen wurden, und **Löschen** entfernt sie.
+Der Verfasser erfährt davon nichts, und nichts wird gesendet, bis du eine Schaltfläche der Karte drückst oder eine Antwort sendest.
+
 ## Auf einen Teil einer Karte zeigen {#pointing-at-part-of-a-card}
 
 Um zu sagen, um welchen Teil einer Karte es dir geht, zeig darauf.

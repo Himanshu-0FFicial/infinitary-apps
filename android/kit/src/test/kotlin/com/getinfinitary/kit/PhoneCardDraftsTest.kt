@@ -77,10 +77,12 @@ class PhoneCardDraftsTest {
             if (words != null) revisions["words"] = revision
             val pick = asked["reviewModel"]?.takeIf { current("reviewModel") }
             if (pick != null) revisions["reviewModel"] = revision
-            draft = draft.copy(revision = revision, answers = answers, words = words ?: draft.words, reviewModel = pick ?: draft.reviewModel)
+            draft = draft.copy(revision = revision, answers = answers, words = words ?: draft.words, reviewModel = pick ?: draft.reviewModel,
+                broughtOver = draft.broughtOver - taken.mapNotNull { it["name"].text }.toSet())
             return JsonObject(mapOf("draft" to json(mapOf(
                 "cardId" to draft.cardId, "lifecycle" to draft.lifecycle, "revision" to draft.revision,
                 "answers" to draft.answers, "words" to draft.words, "notes" to draft.notes, "unsentPicks" to draft.unsentPicks,
+                "broughtOver" to draft.broughtOver,
             ) + if (draft.reviewModel is JsonNull) emptyMap() else mapOf("reviewModel" to draft.reviewModel))))
         }
 
@@ -450,6 +452,32 @@ class PhoneCardDraftsTest {
         home.drafts.heard(kept.draft)
         assertFalse(home.drafts.minusPutsAside(CARD))
         assertEquals(1, home.sent.size)
+    }
+
+    /**
+     * Intent (docs/card-authoring.md, "A question asked again", and the captain's answer to its plan: "Filled with your
+     * earlier picks, marked as brought over"): the phone says which picks were brought over, and Clear empties those
+     * questions alone and sends that.
+     */
+    @Test fun picksBroughtOverFromAnEndedCardAreMarkedUntilTheyAreCleared() = runTest {
+        val pilot = answer("boat", "pilot", "The pilot boat")
+        val kept = Kept(PhoneCardDraft(CARD, "open-1", 1, listOf(SOUTH, pilot), broughtOver = listOf("harbour")))
+        val home = Home(this, kept)
+        home.drafts.cards(listOf(OPEN))
+        home.drafts.welcome(listOf(kept.draft))
+        home.settle()
+        assertEquals(listOf("harbour"), home.drafts.broughtOver.value[CARD])
+        home.drafts.clearBroughtOver(CARD)
+        assertNull(home.drafts.broughtOver.value[CARD])
+        val none = json(mapOf("name" to "harbour", "values" to emptyList<String>(), "changed" to false))
+        assertEquals(listOf(none, pilot), home.drafts.answers.value[CARD].list)
+        home.quiet()
+        assertEquals(listOf(listOf(none)), home.sent.map { it["answers"].list })
+        assertNull(home.drafts.broughtOver.value[CARD])
+        // A card that leaves takes its mark along.
+        home.drafts.heard(kept.draft.copy(revision = kept.draft.revision + 1, broughtOver = listOf("harbour")))
+        home.drafts.cards(emptyList())
+        assertNull(home.drafts.broughtOver.value[CARD])
     }
 
     private companion object {
