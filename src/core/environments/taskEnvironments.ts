@@ -5,6 +5,7 @@ import { Duplex } from "node:stream";
 import {
   CONTAINER_RUNTIMES,
   type ContainerRuntime,
+  isGuest,
   RUNTIME_NAMES,
   type RuntimeFact,
 } from "@shared/runsIn";
@@ -63,14 +64,15 @@ const CROSSES = [
 const WORDS = {
   windows:
     "A container cannot hold a Windows computer's folders at their own paths, so its projects run in a working copy or on another computer",
-  gone: "This task's container is gone",
+  gone: "This task's container or virtual machine is gone",
   closed: "This task has closed",
   noRelay:
-    "The container's image has neither perl nor BusyBox's nc, and git inside needs one of them to reach the code host",
+    "The image has neither perl nor BusyBox's nc, and git inside needs one of them to reach the code host",
   noGitRoute: "Infinitary's git endpoint is not open",
   needsShared:
     "This environment keeps the working copy inside (workspace.mode), and Claude's own tools read and write it on the computer. Start this task with another provider's model, or set its project to run in a working copy",
-  noClone: "This task has no working copy of its own to put inside its container",
+  noClone:
+    "This task has no working copy of its own to put inside its container or virtual machine",
 };
 
 export type TaskEnvironmentsOptions = {
@@ -120,6 +122,8 @@ export type TaskEnvironment = {
 /** A task's environment by the name a person knows, whose machines it is on when they are not theirs, and its exec. */
 export type InsideTask = {
   name: string;
+  /** It is a virtual machine on one of the person's computers. */
+  guest?: true;
   provider?: string;
   exec: (command: readonly string[], values?: ExecValues) => Promise<Exec>;
 };
@@ -473,6 +477,7 @@ export class TaskEnvironments {
     const { provider } = await live.host.facts();
     return {
       name: RUNTIME_NAMES[live.runtime],
+      ...(isGuest(live.runtime) && { guest: true }),
       ...(provider === null ? {} : { provider }),
       exec: (command, values) => live.host.exec(live.id, command, values),
     };
