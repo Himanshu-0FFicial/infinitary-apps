@@ -3,7 +3,6 @@ import { cardShareable } from "@shared/cardLinks";
 import { placeKey } from "@shared/cardNotes";
 import { isDrawingSource, withDrawingFaces } from "@shared/cardPictures";
 import { cardTakesReplies } from "@shared/cards";
-import { endedAsideCornerOf } from "@shared/endedCard";
 import * as m from "@shared/i18n/messages.generated";
 import { TOP_BAR_HEIGHT } from "@shared/macWindowButtons";
 import type { FramePicture } from "@shared/plugins/bridge";
@@ -82,7 +81,6 @@ import {
 } from "../../plugins/frames/frameController";
 import { giveFocusBack, takeFocusFromFrame } from "../../plugins/frames/frameFocus";
 import { ConversationCard } from "../ConversationCard";
-import { endedUnsent } from "../cardDrafts";
 import { type CardStage, lendCardStage, notifyCardStage } from "../cardStage";
 import { dictationKeyTakenByPointer } from "../dictationKey";
 import { useCommandKeys } from "../keyHints";
@@ -116,6 +114,7 @@ import { CardEdges, FocusEdge, FoldedRailTabs } from "./CardEdges";
 import { CardList } from "./CardList";
 import { COLUMN_ATTRIBUTE, lastColumn } from "./columnFocus";
 import { drawStageSlots, type Frozen, heldCorner, type Lent, leavingBox } from "./drawStageSlots";
+import { useEntryCorner } from "./entryCorner";
 import {
   drawnBody,
   type EntryView,
@@ -1126,9 +1125,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
       release?.();
     };
   }, [maximized]);
-  const cardUnsent = useShellStore((s) =>
-    card && !isHeldEntry(card) ? endedUnsent(s, card) : false,
-  );
+  const corner = useEntryCorner(card);
   // The shown entry's one way aside, for its corner and for the commands:
   // a held view closes, and a card is put aside as it is mounted.
   const putAside = () => {
@@ -1166,11 +1163,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
               ),
             }
           : {}),
-        corner: isHeldEntry(card)
-          ? cardCornerOf(card.recordTaskId ? "record" : "window-panel")
-          : cardUnsent
-            ? endedAsideCornerOf()
-            : (card.corner ?? cardCornerOf("note")),
+        corner,
         ...(phone ? {} : { toggle: toggleSize, ...maximizeKeys }),
         minimize: { run: putAside, ...minimizeKeys },
         minimizeAll: {

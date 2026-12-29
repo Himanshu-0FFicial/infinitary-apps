@@ -1649,7 +1649,7 @@ an outside report of eight cards whose unsent picks went when their author withd
   The window (`endedUnsent` and `onceDraftsSettle`,
   `src/renderer/src/app/cardDrafts.ts`),
   the phones (`minusPutsAside` in each kit) and the core,
-  for a view that still sends the close (`CrewSupervisor.close`),
+  for a view that still sends the close (`EndedCards.leftByCaptain`),
   follow the one rule,
   each after a pick made a moment ago has reached the computer.
   Put every card aside does the same to each ended card (`putEndedAside`, `src/renderer/src/app/stackActions.ts`).

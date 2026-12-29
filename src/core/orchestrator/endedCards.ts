@@ -290,6 +290,17 @@ export class EndedCards {
     return this.host ? this.host.tasks.together(close) : close();
   }
 
+  /**
+   * The captain's minus: Close, since nothing on an ended card can wait (INF-3071), but never
+   * for what they left unsent: that goes aside, and Close alone ends it. False for a card that
+   * has not ended.
+   */
+  leftByCaptain(id: string): boolean {
+    if (!this.has(id) || !this.draftOf(id)?.unsent) return this.closedByCaptain(id);
+    this.move(id, true);
+    return true;
+  }
+
   /** A task's ended cards leave the stack with its rows. */
   drop(taskId: string): void {
     for (const [id, card] of this.cards) if (card.taskId === taskId) this.close(id);

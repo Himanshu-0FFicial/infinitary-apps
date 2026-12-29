@@ -1688,13 +1688,7 @@ export class CrewSupervisor {
 
   /** The corner only puts a card aside (INF-2794); it never reaches the card's author. */
   close(cardId: string): void {
-    // An ended card's minus closes it, since nothing on it can wait (INF-3071), but
-    // never what the captain left unsent: that goes aside, and Close alone ends it.
-    if (this.cards.ended.draftOf(cardId)?.unsent && this.cards.ended.has(cardId)) {
-      this.cards.setMinimized(cardId, true);
-      return;
-    }
-    if (this.cards.ended.closedByCaptain(cardId)) return;
+    if (this.cards.ended.leftByCaptain(cardId)) return;
     const card = this.cards.shown(cardId);
     if (card) this.cards.dismiss(card);
   }
