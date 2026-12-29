@@ -87,13 +87,14 @@ export function heardFromActor<A extends readonly unknown[]>(
 
 /**
  * Lines whose trail only the first mate writes: the captain's own card
- * moves and view switches leave no line. The direct card moves also avoid
+ * moves, view switches and hang-ups leave no line. The direct card moves also avoid
  * the Settings queue and the reads of the stack before and after.
  */
 const FIRST_MATE_TRAILS: ReadonlySet<ActionName> = new Set([
   "show-card",
   "card-aside",
   "card-view",
+  "call-end",
 ]);
 const CARD_VIEW_FOLLOWS = contractChange("card-view-follows");
 

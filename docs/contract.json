@@ -99309,6 +99309,74 @@
         ]
       }
     },
+    "inf:call:now": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "call": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "callId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "device": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "callId"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended": {
+            "type": "object",
+            "properties": {
+              "callId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "hung-up",
+                  "no-model",
+                  "unavailable",
+                  "busy",
+                  "failed",
+                  "provider-closed",
+                  "listener-gone"
+                ]
+              }
+            },
+            "required": [
+              "callId",
+              "reason"
+            ]
+          }
+        },
+        "required": [
+          "call"
+        ]
+      }
+    },
     "inf:call:start": {
       "effect": "change",
       "reach": "views",
@@ -223278,6 +223346,67 @@
           "hosts",
           "flow",
           "ended"
+        ]
+      }
+    },
+    "inf:call:now": {
+      "payload": {
+        "type": "object",
+        "properties": {
+          "call": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "callId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "device": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "callId"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended": {
+            "type": "object",
+            "properties": {
+              "callId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "hung-up",
+                  "no-model",
+                  "unavailable",
+                  "busy",
+                  "failed",
+                  "provider-closed",
+                  "listener-gone"
+                ]
+              }
+            },
+            "required": [
+              "callId",
+              "reason"
+            ]
+          }
+        },
+        "required": [
+          "call"
         ]
       }
     },

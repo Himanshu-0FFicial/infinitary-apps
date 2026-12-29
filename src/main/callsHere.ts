@@ -1,7 +1,9 @@
 import {
+  type CallEnd,
   type CallLive,
   type CallStarted,
   callLiveSchema,
+  callNowSchema,
   callStartedSchema,
 } from "@shared/liveVoice";
 
@@ -47,6 +49,8 @@ type Held = { callId: string | null; gone: boolean };
 export class CallsOverLink {
   private readonly on = new Set<string>();
   private readonly held = new Set<Held>();
+  /** Every call `heardNow` heard end on this connection, and why. */
+  private readonly over = new Map<string, CallEnd>();
 
   constructor(
     private readonly toWindow: (live: CallLive) => void,
@@ -89,21 +93,41 @@ export class CallsOverLink {
     if (!live.success) return;
     if (live.data.kind === "state") {
       const { callId } = live.data;
-      if (live.data.state === "ended") {
-        this.on.delete(callId);
-        for (const held of this.held) if (held.callId === callId) this.held.delete(held);
-      } else {
+      const over = this.over.get(callId);
+      // The window hears a call's name even when its end came first, then that end.
+      if (over !== undefined && live.data.state !== "connecting") return;
+      if (live.data.state === "ended") this.ended(callId);
+      else {
         this.on.add(callId);
         if (live.data.state === "connecting") this.named(callId);
       }
+      if (over !== undefined) {
+        this.say(live.data);
+        this.end(callId, over);
+        return;
+      }
     }
     this.say(live.data);
+  }
+
+  /**
+   * What the first mate tells every device about the call that is on. It
+   * names the last call that ended, so an end asked on another device closes
+   * the microphone here even when the call's own word of it comes late or
+   * never. Another call being on ends nothing here: only a call's own id does.
+   */
+  heardNow(payload: unknown): void {
+    const ended = callNowSchema.safeParse(payload).data?.ended;
+    if (!ended) return;
+    this.over.set(ended.callId, ended.reason);
+    if (this.on.has(ended.callId)) this.end(ended.callId, ended.reason);
   }
 
   /** The connection closed: every call it carried ended with it. */
   dropped(): void {
     const ended = [...this.on];
     this.on.clear();
+    this.over.clear();
     for (const held of this.held) if (held.callId !== null) this.held.delete(held);
     for (const callId of ended)
       this.say({ kind: "state", callId, state: "ended", ended: "listener-gone" });
@@ -132,6 +156,16 @@ export class CallsOverLink {
     // An end the connection could not carry needs no other: the first mate
     // ends every call of a connection that closes.
     void this.hangUp(held.callId).catch(() => {});
+  }
+
+  private ended(callId: string): void {
+    this.on.delete(callId);
+    for (const held of this.held) if (held.callId === callId) this.held.delete(held);
+  }
+
+  private end(callId: string, reason: CallEnd): void {
+    this.ended(callId);
+    this.say({ kind: "state", callId, state: "ended", ended: reason });
   }
 
   private say(live: CallLive): void {

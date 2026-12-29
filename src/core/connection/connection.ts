@@ -680,6 +680,9 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
         get phone() {
           return client.phone === true;
         },
+        get device() {
+          return client.device === LOCAL_DEVICE ? undefined : client.device.id;
+        },
         get browser() {
           return client.browser ? client.device.id : undefined;
         },

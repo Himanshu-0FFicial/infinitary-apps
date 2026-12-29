@@ -618,6 +618,7 @@ describe("ipc contract", () => {
       "inf:call:card",
       "inf:call:end",
       "inf:call:moved",
+      "inf:call:now",
       "inf:call:output",
       "inf:call:shown",
       "inf:call:start",
