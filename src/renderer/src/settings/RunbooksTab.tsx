@@ -36,7 +36,7 @@ import {
   SettingError,
   SettingRow,
 } from "./settingRows";
-import { rowAt } from "./settingSave";
+import { allSaid, rowAt } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 export function RunbooksTab() {
@@ -229,7 +229,7 @@ export function RunbooksTab() {
           ) : undefined
         }
         error={
-          saved.errors?.[book.id] ?? (removable ? presses.error(removable) : null) ?? book.error
+          allSaid(saved.errors?.[book.id], removable && presses.error(removable)) ?? book.error
         }
         control={
           removable && asking === removable ? (
@@ -357,7 +357,7 @@ export function RunbooksTab() {
           </ul>
         </div>
       </section>
-      <SettingError error={saved.error ?? error} surface="runbooks" />
+      <SettingError error={allSaid(saved.error, error)} surface="runbooks" />
     </div>
   );
 }

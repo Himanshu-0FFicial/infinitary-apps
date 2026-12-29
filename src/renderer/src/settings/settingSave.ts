@@ -46,6 +46,10 @@ export const rowAt = (row: string, control: string) => `${row}\n${control}`;
 /** The row a place stands in; a place that names no control is its own. */
 export const rowOf = (at: string) => at.split("\n", 1)[0] ?? at;
 
+/** All that is said on one line, each once: only the first would hide why a newer press was not made. */
+export const allSaid = (...words: readonly (string | null | undefined)[]): string | undefined =>
+  [...new Set(words.filter(Boolean))].join(" ") || undefined;
+
 /** A place, and the row that says it too. */
 const placesOf = (at: string) => new Set([at, rowOf(at)]);
 
@@ -101,10 +105,10 @@ export class SettingSave<T> {
 
   private tell() {
     const home = this.home;
-    const said = new Map<string, Set<string>>();
+    const said = new Map<string, string[]>();
     for (const [at, words] of this.words)
-      for (const place of placesOf(at)) said.set(place, (said.get(place) ?? new Set()).add(words));
-    const errors = new Map([...said].map(([place, each]) => [place, [...each].join(" ")]));
+      for (const place of placesOf(at)) said.set(place, [...(said.get(place) ?? []), words]);
+    const errors = new Map([...said].map(([place, each]) => [place, allSaid(...each) ?? ""]));
     const error = errors.get(SECTION) ?? null;
     errors.delete(SECTION);
     const working = [...this.queued.values()]

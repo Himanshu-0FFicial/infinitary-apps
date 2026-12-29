@@ -1,7 +1,7 @@
 import { type RepoPolicyPatch, type RepoView, reviewGateOn } from "@shared/repos";
 import type { ProjectView } from "@shared/tasks";
 import { namesOf } from "./projectGroups";
-import type { SettingDraw } from "./settingSave";
+import { allSaid, type SettingDraw } from "./settingSave";
 
 /** Every repository with the projects they belong to, read and saved as one: a page opens against both. */
 export type ListedProjects = { repos: RepoView[]; projects: ProjectView[] };
@@ -13,14 +13,16 @@ export function pressPlace(id: string, key: string): string {
   return `${id}:${key}`;
 }
 
-/** Why a press on any control of `ids` was not made: the list says it once the page it was made on is closed. */
+/** Why each press on the controls of `ids` was not made: the list says it once the page it was made on is closed. */
 export function refusalOf(
   errors: Readonly<Record<string, string>> | undefined,
   ids: readonly string[],
 ): string | undefined {
-  return Object.entries(errors ?? {}).find(([at]) =>
-    ids.some((id) => at.startsWith(`${id}:`)),
-  )?.[1];
+  return allSaid(
+    ...Object.entries(errors ?? {}).flatMap(([at, said]) =>
+      ids.some((id) => at.startsWith(`${id}:`)) ? [said] : [],
+    ),
+  );
 }
 
 /** What the page asks of the presses made on it. */

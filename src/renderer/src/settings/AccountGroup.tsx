@@ -41,6 +41,7 @@ import type { ModelCheckLine } from "./modelChecks";
 import { OneActiveConfirm } from "./OneActiveStop";
 import { oneActiveSeats, railUnder } from "./oneActiveGroup";
 import { SettingError } from "./settingRows";
+import { allSaid } from "./settingSave";
 
 /**
  * What one computer does with its own accounts, for its group: this
@@ -295,7 +296,7 @@ export function AccountGroup({
     />
   );
   const refusalOf = (id: string) =>
-    (refusal?.accountId === id ? refusal.error : undefined) ?? errors?.[id];
+    allSaid(refusal?.accountId === id ? refusal.error : null, errors?.[id]);
   const refusalUnder = (id: string) => {
     const said = refusalOf(id);
     return said === undefined ? null : (

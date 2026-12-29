@@ -12,7 +12,7 @@ import { Button } from "../design";
 import { focusWithRing } from "../design/focus";
 import { InfoMark } from "./InfoMark";
 import { SettingRow } from "./settingRows";
-import { rowAt } from "./settingSave";
+import { allSaid, rowAt } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 /** Each length's words in the row's select and its question. */
@@ -149,7 +149,7 @@ export function KeptFilesRow({ remote, purges = 0 }: { remote: boolean; purges?:
   return (
     <SettingRow
       id="kept-working-files"
-      error={save.error ?? view?.refused ?? opening}
+      error={allSaid(save.error, view?.refused, opening)}
       title={m.settingsGeneralKeptFiles()}
       titleTag={<InfoMark words={m.settingsGeneralKeptFilesDescription()} />}
       description={held.map((line) => (

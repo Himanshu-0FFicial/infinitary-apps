@@ -84,6 +84,7 @@ Each part of Settings reads one view, such as the accounts or the summary point,
 - Without `draw`, only the first mate's computer can judge the change: nothing changes on screen and its place is in `working` until the answer.
 - `at` names the control's place, so a refusal's words (`errors`) stand beside it until that control is pressed again.
   A control in a row with others names it with `rowAt(row, control)`, and `errors` says all of the row's words at the row too.
+  A line that reads several places says all of them (`allSaid`), never the first alone.
   Two controls never share a place: one's accepted press would take the other's words away.
 - `after` names an earlier press this one means nothing without: it is drawn at once and never sent when that one was not made.
 

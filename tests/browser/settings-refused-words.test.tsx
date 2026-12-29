@@ -2,11 +2,13 @@ import type { AppCostLimitView, CostLimit } from "@shared/costLimit";
 import * as m from "@shared/i18n/messages.generated";
 import { LOST_ANSWER } from "@shared/lostAnswer";
 import type { ModelSlotsView, Slot } from "@shared/modelSlots";
+import { PRIVATE_SITES_WORDS } from "@shared/privateSites";
 import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { CostLimitRow } from "../../src/renderer/src/settings/CostLimitRow";
 import { COST_LIMIT_WORDS } from "../../src/renderer/src/settings/costLimitWords";
+import { PrivateSitesSection } from "../../src/renderer/src/settings/PrivateSitesSection";
 import { ProjectCostLimit } from "../../src/renderer/src/settings/ProjectCostLimit";
 import { PROJECT_COST_WORDS } from "../../src/renderer/src/settings/projectCostWords";
 import { fakeBridge } from "./bridge";
@@ -88,6 +90,31 @@ test("a project's refused cost limit stays typed", async () => {
     await userEvent.keyboard("{Enter}");
     await expect.poll(() => asked).toEqual([{ usd: 40 }]);
     await expect.element(amount).toHaveValue(40);
+  } finally {
+    close();
+  }
+});
+
+test("a private site's refused removal says why while the add form is open", async () => {
+  const site = "wiki.corp.example";
+  const bridge = fakeBridge(freshHome());
+  bridge.answer("inf:browser:private-sites", { available: true, sites: [site] });
+  bridge.answer("inf:browser:private-sites:remove", { ok: false, text: REFUSAL });
+  Object.defineProperty(window, "infinitary", { configurable: true, value: bridge.api });
+  const { mount, close } = mounted(<PrivateSitesSection />);
+  try {
+    await userEvent.click(page.getByRole("button", { name: PRIVATE_SITES_WORDS.openLabel }));
+    const field = page.getByRole("textbox", { name: PRIVATE_SITES_WORDS.field });
+    await userEvent.fill(field, "git.corp.example");
+    await userEvent.click(
+      page.getByRole("button", { name: `${PRIVATE_SITES_WORDS.remove} ${site}` }),
+    );
+    await expect.element(page.getByText(REFUSAL, { exact: true })).toBeVisible();
+    await expect.poll(() => mount.querySelector(`[data-private-site="${site}"]`)).not.toBeNull();
+    // The words are the list's: the form keeps what was typed, and its own hint.
+    await expect.element(field).toHaveValue("git.corp.example");
+    await expect.element(field).not.toHaveAttribute("aria-invalid", "true");
+    await expect.element(page.getByText(PRIVATE_SITES_WORDS.hint, { exact: true })).toBeVisible();
   } finally {
     close();
   }

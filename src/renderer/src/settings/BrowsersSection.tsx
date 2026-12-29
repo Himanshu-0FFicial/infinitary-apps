@@ -13,7 +13,7 @@ import { PhoneCode } from "./PhoneCode";
 import { pendingWhile } from "./PressedButton";
 import { rowStep } from "./panelsWords";
 import { SECTION_GAP, SectionLabel, SettingError } from "./settingRows";
-import { rowAt } from "./settingSave";
+import { allSaid, rowAt } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 /** Read when a press or an effect asks, so the section also draws where no window runs, as Settings' own tests render it. */
@@ -356,7 +356,7 @@ export function BrowsersSection({
           </div>
         </>
       )}
-      {(problem ?? notMade) && <SettingError error={problem ?? notMade} surface="devices" />}
+      <SettingError error={allSaid(problem, notMade)} surface="devices" />
     </div>
   );
 }

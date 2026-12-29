@@ -8,6 +8,7 @@ import { Button, StatusDot, type StatusDotTone } from "../design";
 import { focusWithRing } from "../design/focus";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { LABEL_GAP, SettingError } from "./settingRows";
+import { allSaid } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 
 /**
@@ -185,8 +186,8 @@ export function KeptRunning() {
           const asking = confirming === job.id;
           const checking = saved.working?.includes(`check:${job.id}`) === true;
           const removing = saved.working?.includes(`remove:${job.id}`) === true;
-          const refused = ["check", "remove", "forget"].flatMap(
-            (press) => saved.errors?.[`${press}:${job.id}`] ?? [],
+          const refused = allSaid(
+            ...["check", "remove", "forget"].map((press) => saved.errors?.[`${press}:${job.id}`]),
           );
           return (
             <li
@@ -241,7 +242,7 @@ export function KeptRunning() {
                     {m.settingsAutomationKeptRemoveAsk({ computer: job.computerName })}
                   </span>
                 )}
-                <SettingError error={refused[0]} />
+                <SettingError error={refused} />
               </div>
               <div style={{ display: "flex", gap: "var(--space-2)" }}>
                 <Button

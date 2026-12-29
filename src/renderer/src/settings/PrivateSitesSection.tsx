@@ -10,7 +10,7 @@ import { useShellStore } from "../app/store";
 import { Button, Input } from "../design";
 import { useHereAs } from "../devices/useFirstMatePlace";
 import { plusIcon } from "./ForgeSection";
-import { rowAt, type SettingDraw } from "./settingSave";
+import { allSaid, rowAt, type SettingDraw } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 import "../accounts/connectChips.css";
 import "./forges.css";
@@ -31,6 +31,7 @@ export function PrivateSitesSectionView({
   adding,
   draft,
   busy,
+  refused,
   error,
   arrived,
   onOpen,
@@ -45,6 +46,9 @@ export function PrivateSitesSectionView({
   draft: string;
   /** The entry the add form is saving. */
   busy: string | null;
+  /** Why a press on the list, or a site the Allow card added, was not made. */
+  refused: string | undefined;
+  /** Why the form's own site was not added. */
   error: string | null;
   /** Bumped when the Allow card lands here, to bring the box into view. */
   arrived?: number;
@@ -114,9 +118,14 @@ export function PrivateSitesSectionView({
           ))}
         </ul>
       )}
-      {onOpen && (
+      {(onOpen || refused) && (
         <div className="fm-private-sites-foot">
-          {adding ? (
+          {refused && (
+            <p role="status" className="fm-private-sites-error" data-private-sites-refused="">
+              {refused}
+            </p>
+          )}
+          {!onOpen ? null : adding ? (
             <form
               className="fm-private-sites-form"
               data-private-sites-form=""
@@ -170,27 +179,20 @@ export function PrivateSitesSectionView({
               </div>
             </form>
           ) : (
-            <>
-              {error && (
-                <p role="status" className="fm-private-sites-error" data-private-sites-error="">
-                  {error}
-                </p>
-              )}
-              <div className="fm-connect-chips">
-                <button
-                  ref={chip}
-                  type="button"
-                  className="fm-connect-chip"
-                  aria-label={PRIVATE_SITES_WORDS.openLabel}
-                  aria-expanded={false}
-                  data-private-sites-open=""
-                  onClick={onOpen}
-                >
-                  {plusIcon}
-                  <span>{PRIVATE_SITES_WORDS.open}</span>
-                </button>
-              </div>
-            </>
+            <div className="fm-connect-chips">
+              <button
+                ref={chip}
+                type="button"
+                className="fm-connect-chip"
+                aria-label={PRIVATE_SITES_WORDS.openLabel}
+                aria-expanded={false}
+                data-private-sites-open=""
+                onClick={onOpen}
+              >
+                {plusIcon}
+                <span>{PRIVATE_SITES_WORDS.open}</span>
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -276,8 +278,8 @@ export function PrivateSitesSection() {
     useShellStore.setState({ pendingPrivateSite: null });
     if (!disabled) void add(arriving).then(() => setArrived((count) => count + 1));
   }, [arriving, add, disabled]);
-  // The form says why its own site was not added, and nothing of the list's.
-  const said = adding ? error : (error ?? notMade);
+  // The form says why its own site was not added, and the list the rest, whether or not it is open.
+  const refused = allSaid(notMade, adding ? null : error);
   const close = () => {
     setAdding(false);
     setDraft("");
@@ -289,7 +291,8 @@ export function PrivateSitesSection() {
       adding={adding}
       draft={draft}
       busy={busy}
-      error={said && here(said)}
+      refused={refused && here(refused)}
+      error={adding && error ? here(error) : null}
       arrived={arrived}
       {...(!disabled
         ? {

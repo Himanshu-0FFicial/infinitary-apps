@@ -9,7 +9,7 @@ import { Button, Input } from "../design";
 import { ProjectTagCheck } from "./ProjectTagCheck";
 import { RowTitle } from "./RowTitle";
 import { SettingError } from "./settingRows";
-import { rowAt, rowOf, type SettingDraw } from "./settingSave";
+import { allSaid, rowAt, rowOf, type SettingDraw } from "./settingSave";
 
 /**
  * The rows inside a project page's Tags box (design skill
@@ -62,9 +62,11 @@ export function ProjectTags({
   // The words of each edit that was not made, for its form to open on again.
   const [unmade, setUnmade] = useState<Readonly<Record<string, TagWords>>>({});
   // A refused tag someone else removed meanwhile has no row to say why on.
-  const rowless = Object.entries(errors ?? {}).find(
-    ([at]) => at !== ADDING && !tags.some((tag) => tag.id === rowOf(at)),
-  )?.[1];
+  const rowless = allSaid(
+    ...Object.entries(errors ?? {}).flatMap(([at, said]) =>
+      at !== ADDING && at === rowOf(at) && !tags.some((tag) => tag.id === at) ? [said] : [],
+    ),
+  );
   // The tag just added or newly described, which Check existing tasks offers to ask alone.
   const [offer, setOffer] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);

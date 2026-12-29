@@ -80,7 +80,7 @@ import { OutsideDataRow } from "./OutsideDataRow";
 import { PrivateSitesSection } from "./PrivateSitesSection";
 import { SlackSetup } from "./SlackSetup";
 import { LABEL_GAP, ROW_GAP, SECTION_GAP, SectionLabel, SettingError } from "./settingRows";
-import { rowAt, type SettingDraw } from "./settingSave";
+import { allSaid, rowAt, type SettingDraw } from "./settingSave";
 import { useSettingSave } from "./useSettingSave";
 import { XSetup } from "./XSetup";
 import "../accounts/connectChips.css";
@@ -491,7 +491,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
         }
       />
       <SettingError
-        error={asks.errors[pageAt(PAGE_AGAIN_AT)] ?? asks.errors[pageAt(PAGE_CANCEL_AT)]}
+        error={allSaid(asks.errors[pageAt(PAGE_AGAIN_AT)], asks.errors[pageAt(PAGE_CANCEL_AT)])}
       />
     </>
   );
@@ -1446,7 +1446,7 @@ export function IntegrationsTab({ googleOnly = false }: { googleOnly?: boolean }
         loaded={loaded}
         turning={saved.working?.includes(INBOX_AT) === true}
         linking={saved.working?.includes(INBOX_LINK_AT) === true}
-        error={saved.errors?.[INBOX_AT] ?? saved.errors?.[INBOX_LINK_AT]}
+        error={allSaid(saved.errors?.[INBOX_AT], saved.errors?.[INBOX_LINK_AT])}
         onTurn={(on) => {
           // The switch is the inbox's pause once it is kept (INF-1567).
           if (inbox) pause(inbox.id, !on, INBOX_AT);

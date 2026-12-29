@@ -38,7 +38,7 @@ export function InboxSection({
   turning: boolean;
   /** Its short name's link is being made there. */
   linking: boolean;
-  /** Why its switch or its link was refused. */
+  /** Why its switch and its link were refused. */
   error: string | undefined;
   onTurn: (on: boolean) => void;
   onLink: () => void;
