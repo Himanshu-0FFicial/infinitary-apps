@@ -24,7 +24,31 @@ extension PhoneJourney {
         }
         labStep("The project's own capture journey, each look as it checks the row")
         try await captureJourney()
-        try await captureEndings()
+        showCard("Play the face and hum game")
+        try await labInCall("fresh")
+        labAwayAndBack()
+        try await labInCall("after leaving the app")
+    }
+
+    private func labInCall(_ round: String) async throws {
+        labStep("A call with the first mate and a card that captures: \(round)")
+        let end = app.buttons["call-end"], words = "Camera on. Microphone off: your call has it"
+        chromeBackOnPhone(in: app)
+        tapOnPhone(app.buttons["call-start"])
+        XCTAssertTrue(end.waitForPresence(timeout: 20), app.debugDescription)
+        try await staysTrue(10, "The call ended before the card asked") { end.exists }
+        labLines.append("  ten seconds on: the call stands, nothing asked")
+        captureStart()
+        tapOnPhone(app.buttons["capture-allow"])
+        captureOn(words)
+        try await staysTrue(10, "The call or the row's words left") { end.exists && self.app.staticTexts[words].exists }
+        labLines.append("  ten seconds on: the call stands, the row still says it"); labLook()
+        picture("lab-call-ten-seconds")
+        chromeBackOnPhone(in: app)
+        tapOnPhone(end)
+        captureOn("Camera on. Microphone off")
+        tapOnPhone(app.buttons["capture-stop-button"]); captureIsOver()
+        labStep("The round ended")
     }
 
     private func labNotify(_ name: String) {
