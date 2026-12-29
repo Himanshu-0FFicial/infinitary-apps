@@ -26,8 +26,25 @@ extension PhoneJourney {
         try await captureJourney()
         showCard("Play the face and hum game")
         try await labInCall("fresh")
-        labAwayAndBack()
-        try await labInCall("after leaving the app")
+        try await labClipInCall()
+    }
+
+    private func labClipInCall() async throws {
+        labStep("A card's own clip, played by a press during a call")
+        let end = app.buttons["call-end"]
+        showCard("Watch the clip")
+        chromeBackOnPhone(in: app)
+        tapOnPhone(app.buttons["call-start"])
+        XCTAssertTrue(end.waitForPresence(timeout: 20), app.debugDescription)
+        try await staysTrue(5, "The call ended before the clip") { end.exists }
+        capturePress("Play the clip")
+        captureSays("video: playing, press 1")
+        try await staysTrue(10, "The card's clip ended the call") { end.exists }
+        labLines.append("  ten seconds on: the call stands, the clip played"); labLook()
+        picture("lab-clip-in-call")
+        chromeBackOnPhone(in: app)
+        tapOnPhone(end)
+        labStep("The clip round ended")
     }
 
     private func labInCall(_ round: String) async throws {
