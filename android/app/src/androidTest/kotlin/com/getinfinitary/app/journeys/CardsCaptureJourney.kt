@@ -49,7 +49,11 @@ class CardsCaptureJourney : CardBodyJourney() {
         try {
             step("The project's own capture journey, each look as it checks the row")
             cardUsesTheCameraAndMicrophone()
-            endings()
+            showCard(GAME)
+            inCall("fresh")
+            inCall("after leaving the app") { device.pressHome(); waitForStop(); bringBack(); quiet() }
+            inCall("the card captures first, then the call starts", first = true)
+            assertTrue("A call did not stand while a card captured: $missed", missed.isEmpty())
             assertTrue("A real call left the camera on: $missed", missed.isEmpty())
         } finally {
             keep("transcript.txt", lines.joinToString("\n").toByteArray())
@@ -505,6 +509,55 @@ class CardsCaptureJourney : CardBodyJourney() {
         val audio = instrumentation.targetContext.getSystemService(android.media.AudioManager::class.java)
         val state = Regex("mCallState=(\\d)").findAll(device.executeShellCommand("dumpsys telephony.registry")).joinToString(",") { it.groupValues[1] }
         return "telephone state $state (1 rings, 2 runs), sound mode ${audio.mode} (1 ringtone, 2 call), ringer ${audio.ringerMode}, front ${device.currentPackageName}, ${devices().trim()}"
+    }
+
+    private fun audio(name: String) = keep("audio-$name.txt", device.executeShellCommand("dumpsys audio").toByteArray())
+
+    /** Every quarter second for ten seconds: the call stands, and the row says what it said. */
+    private fun stands(round: String, words: String?): Boolean {
+        val began = android.os.SystemClock.uptimeMillis()
+        while (android.os.SystemClock.uptimeMillis() - began < 10_000) {
+            val call = exists(By.res("call-end")) || exists(By.res("call-chip"))
+            val said = runCatching { device.findObject(By.res("capture-words"))?.text }.getOrNull()
+            if (!call || (words != null && said != words)) {
+                // One more look: a redraw can hide both for a moment.
+                android.os.SystemClock.sleep(300)
+                val still = exists(By.res("call-end")) || exists(By.res("call-chip"))
+                val now = runCatching { device.findObject(By.res("capture-words"))?.text }.getOrNull()
+                if (!still || (words != null && now != words)) {
+                    lines += "  after ${android.os.SystemClock.uptimeMillis() - began} ms: call ${if (still) "on" else "GONE"}, row says $now, problem ${runCatching { device.findObject(By.res("call-problem"))?.text }.getOrNull()}"
+                    return false
+                }
+            }
+            android.os.SystemClock.sleep(250)
+        }
+        lines += "  ten seconds on: the call stands${if (words == null) "" else ", the row still says $words"}"
+        return true
+    }
+
+    private fun inCall(round: String, first: Boolean = false, before: () -> Unit = {}) {
+        step("A call with the first mate and a card that captures: $round")
+        val name = round.replace(Regex("[^a-z]+"), "-")
+        before()
+        if (first) again()
+        chromeBack()
+        tap(By.res("call-start"))
+        requireVisible(By.res("call-end"), "the call", 20_000)
+        if (!first) {
+            if (!stands(round, null)) { missed += "$round, before the card asked"; audio("$name-dropped-early") }
+            start()
+            audio("$name-before-allow")
+            tap(ALLOW)
+        }
+        val ok = CardNodes.waitUntil(15_000) { device.findObject(By.res("capture-words"))?.text == PhoneMessages.`captureCallBoth`() }
+        lines += "  the row says the call has the microphone: $ok"
+        if (!ok || !stands(round, PhoneMessages.`captureCallBoth`())) missed += "$round, once it captured"
+        audio("$name-after"); shot("call-$name"); look("the end of the round")
+        chromeBack()
+        if (exists(By.res("call-end"))) tap(By.res("call-end"))
+        if (exists(By.res("call-problem-dismiss"))) tap(By.res("call-problem-dismiss"))
+        if (exists(STOP)) tap(STOP)
+        over(told = false)
     }
 
     private fun dial(operation: Int) = home("lab-phone", body = JSONObject().put("operation", operation).toString()).toString()
