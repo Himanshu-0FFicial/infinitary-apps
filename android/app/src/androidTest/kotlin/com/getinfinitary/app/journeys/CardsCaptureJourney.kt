@@ -50,6 +50,7 @@ class CardsCaptureJourney : CardBodyJourney() {
             step("The project's own capture journey, each look as it checks the row")
             cardUsesTheCameraAndMicrophone()
             endings()
+            assertTrue("A real call left the camera on: $missed", missed.isEmpty())
         } finally {
             keep("transcript.txt", lines.joinToString("\n").toByteArray())
         }
@@ -497,6 +498,36 @@ class CardsCaptureJourney : CardBodyJourney() {
 
     private fun adb(vararg words: String) = home("lab-adb", body = JSONObject().put("words", org.json.JSONArray(words.toList())).toString())
 
+    private val missed = mutableListOf<String>()
+
+    /** What the phone itself says of a call: the telephone's state, the sound mode, and what is in front. */
+    private fun phone(): String {
+        val audio = instrumentation.targetContext.getSystemService(android.media.AudioManager::class.java)
+        val state = Regex("mCallState=(\\d)").findAll(device.executeShellCommand("dumpsys telephony.registry")).joinToString(",") { it.groupValues[1] }
+        return "telephone state $state (1 rings, 2 runs), sound mode ${audio.mode} (1 ringtone, 2 call), ringer ${audio.ringerMode}, front ${device.currentPackageName}, ${devices().trim()}"
+    }
+
+    private fun call(whenIt: String, answered: Boolean = false) {
+        step("The emulator's own phone call, $whenIt")
+        again()
+        lines += "  before: ${phone()}"
+        lines += "  gsm call: ${adb("emu", "gsm", "call", "5550123").toString().trim()}"
+        repeat(4) { CardNodes.waitUntil(2_500) { "closed" in devices() }; lines += "  ringing: ${phone()}" }
+        shot("call-${whenIt.replace(' ', '-')}")
+        if ("closed" !in devices()) missed += "$whenIt, ringing"
+        if (answered) {
+            adb("emu", "gsm", "accept", "5550123")
+            repeat(2) { CardNodes.waitUntil(2_500) { "closed" in devices() }; lines += "  answered: ${phone()}" }
+            if ("closed" !in devices()) missed += "$whenIt, answered"
+        }
+        adb("emu", "gsm", "cancel", "5550123")
+        CardNodes.waitUntil(5_000) { !Regex("mCallState=[12]").containsMatchIn(device.executeShellCommand("dumpsys telephony.registry")) }
+        lines += "  hung up: ${phone()}"
+        bringBack()
+        if (exists(STOP)) tap(STOP)
+        over(told = false); quiet()
+    }
+
     private fun quiet() = CardNodes.staysTrue(3_000, "Something came on by itself") { !exists(STOP) }
 
     private fun sign(name: String) {
@@ -542,6 +573,7 @@ class CardsCaptureJourney : CardBodyJourney() {
         // Back on the first card its page is a new document, so only the row and the device tell.
         over(told = false); quiet()
 
+        call("before any lock")
         step("The phone locks during a capture")
         again()
         lines += devices()
@@ -554,15 +586,15 @@ class CardsCaptureJourney : CardBodyJourney() {
         bringBack()
         over(); quiet()
 
-        step("A phone call rings during a capture, the emulator's own")
-        again()
-        adb("emu", "gsm", "call", "5550123")
-        CardNodes.waitUntil(20_000) { "closed" in devices() }
-        lines += "  ringing; ${devices().trim()}"
-        assertTrue("The ringing call left the camera on", "closed" in devices())
-        adb("emu", "gsm", "cancel", "5550123")
-        bringBack()
-        over(); quiet()
+        call("after a lock")
+        val audio = instrumentation.targetContext.getSystemService(android.media.AudioManager::class.java)
+        val ringer = audio.ringerMode
+        device.executeShellCommand("cmd notification set_dnd priority")
+        device.executeShellCommand("cmd audio set-ringer-mode SILENT")
+        lines += "  ringer mode now ${audio.ringerMode}, was $ringer"
+        call("with the phone silenced", answered = true)
+        device.executeShellCommand("cmd audio set-ringer-mode NORMAL")
+        device.executeShellCommand("cmd notification set_dnd off")
 
         step("Leave the app while the devices are opening")
         start()
