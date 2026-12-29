@@ -16,6 +16,7 @@ A device reads it again each time its connection comes back, and a read that a n
 A call is on another device when the home's call is not the one last held here and no call is on here (`src/renderer/src/call/callElsewhere.ts`).
 The message box then grows the call's row with End call and "Studio is on a call", its Call button goes, and the top bar's chip says the same while Settings or a maximized card covers the message box.
 "Another device is on a call" stands where the device has no name.
+The iPhone, iPad and Android apps draw the same row in their message box and the same chip where another screen covers it.
 The row draws no time, voice level or Mute: those are the microphone's, on the device that holds it.
 The chip over other apps shows only a call this computer holds (`docs/live-voice/chip-over-other-apps.md`).
 Pressing Call as another device's call starts is refused with "Studio is already on a call."; that line goes when the call does.
@@ -54,4 +55,6 @@ Nothing ends a call because nobody speaks.
   with the call's own end lost and with the connection closing,
   and checks that the window hears one end and nothing of the call after it.
 - `src/core/core.connection.test.ts` ends a call in the home's own window from a paired device, and a paired device's call from the first mate.
-- `tests/browser/call-on-another-device.test.tsx` and `tests/browser/call-busy-elsewhere.test.tsx` draw it.
+- `tests/browser/call-on-another-device.test.tsx`,
+  `tests/browser/card-overlay-call-elsewhere.test.tsx` and `tests/browser/call-busy-elsewhere.test.tsx` draw it.
+- `PhoneCallTests.swift` and `PhoneCallTest.kt` keep the phones' rule, and `CallScreensTest.kt` draws the Android row and chip.
