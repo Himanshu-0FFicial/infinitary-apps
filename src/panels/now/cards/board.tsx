@@ -890,14 +890,16 @@ export default function TaskBoardCard({
   };
 
   const askedOn = pending ? `${pending.taskId}:${pending.target}` : null;
-  useEffect(() => {
-    if (!askedOn) return;
-    requestAnimationFrame(() =>
+  const showAsked = useCallback(
+    () =>
       rootRef.current
         ?.querySelector("[data-board-pending]")
         ?.scrollIntoView({ block: "nearest", inline: "nearest" }),
-    );
-  }, [askedOn]);
+    [],
+  );
+  useEffect(() => {
+    if (askedOn) requestAnimationFrame(showAsked);
+  }, [askedOn, showAsked]);
 
   const cancelPending = () => {
     if (!pending) return;
@@ -1293,7 +1295,7 @@ export default function TaskBoardCard({
         {asking && (
           <div className="fm-board-confirm" data-board-confirm={asking.op}>
             <div className="fm-board-confirm-text" data-board-confirm-text="">
-              <NamedLines lines={asking.lines} scroll />
+              <NamedLines lines={asking.lines} scroll onOpened={showAsked} />
             </div>
             <div className="fm-board-confirm-acts">
               <span data-board-confirm-act="cancel">

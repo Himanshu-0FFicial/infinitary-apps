@@ -20,6 +20,8 @@ export type NamedLinesProps = {
   /** Draws a sentence or a row, such as with its task keys as links. */
   draw?: Draw;
   scroll?: boolean;
+  /** After a list's rows are drawn, such as to bring buttons they pushed down back into view. */
+  onOpened?: () => void;
 };
 
 export type NamesFoldProps = {
@@ -62,20 +64,30 @@ export function NameRows({ names, draw = plain, mono = false, scroll = false }: 
  * leaves a name out they read on as one text, and otherwise each stands on its own line, with a
  * button under the ones that do, opening every name as a row.
  */
-export function NamedLines({ lines, draw = plain, scroll = false }: NamedLinesProps) {
+export function NamedLines({ lines, draw = plain, scroll = false, onOpened }: NamedLinesProps) {
   if (lines.every((line) => !line.rows)) return <>{draw(namedLinesText(lines))}</>;
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-1)" }}>
       {lines.map((line, index) => (
         // The sentences keep their order; one's words change as its list does, its rows staying open.
         // biome-ignore lint/suspicious/noArrayIndexKey: a sentence is known by its place
-        <OpenedLine key={index} line={line} draw={draw} scroll={scroll} />
+        <OpenedLine key={index} line={line} draw={draw} scroll={scroll} onOpened={onOpened} />
       ))}
     </div>
   );
 }
 
-function OpenedLine({ line, draw, scroll }: { line: NamedLine; draw: Draw; scroll: boolean }) {
+function OpenedLine({
+  line,
+  draw,
+  scroll,
+  onOpened,
+}: {
+  line: NamedLine;
+  draw: Draw;
+  scroll: boolean;
+  onOpened: (() => void) | undefined;
+}) {
   const [open, setOpen] = useState(false);
   const rows = line.rows;
   if (!rows) return <div>{draw(line.text)}</div>;
@@ -85,7 +97,10 @@ function OpenedLine({ line, draw, scroll }: { line: NamedLine; draw: Draw; scrol
       <ShowMore
         more={rows.length}
         open={open}
-        onToggle={setOpen}
+        onToggle={(next) => {
+          setOpen(next);
+          if (next && onOpened) requestAnimationFrame(onOpened);
+        }}
         words={{ more: m.uiNamesShowAll({ count: rows.length }), fewer: m.uiListShowFewer() }}
         button={{ "data-names-more": "" }}
       />

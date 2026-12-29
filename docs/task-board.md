@@ -351,6 +351,7 @@ Cancel (focused),
 then Queue it,
 Start or Drop task;
 its lane turns to the page that holds it.
+Opening a list there brings the question back into view, and its buttons hold the bottom edge of the body while the rows scroll.
 Nothing is written before the confirm; Cancel or Esc puts the tile back.
 A live change to the task while it asks cancels the move, and the live line says so; the host checks the row again at write time all the same.
 Focus then goes at once to the task where the view draws it now, or else to the row now nearest where it stood, never later to its tile in a view drawn next.
