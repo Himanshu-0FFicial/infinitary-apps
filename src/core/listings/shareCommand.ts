@@ -335,7 +335,7 @@ async function draftLinked(
   return {
     share: {
       ...share,
-      ...(from.state ? { own: { item: from.item, state: from.state } } : {}),
+      own: { item: from.item, state: from.state },
       ...(input.sharesKept ? { sharesKept: true as const } : {}),
     },
   };
