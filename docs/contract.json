@@ -7450,15 +7450,11 @@
                       "items": {
                         "type": "string"
                       }
-                    },
-                    "at": {
-                      "type": "number"
                     }
                   },
                   "required": [
                     "join",
-                    "branch",
-                    "at"
+                    "branch"
                   ]
                 }
               },
@@ -11028,15 +11024,11 @@
                         "items": {
                           "type": "string"
                         }
-                      },
-                      "at": {
-                        "type": "number"
                       }
                     },
                     "required": [
                       "join",
-                      "branch",
-                      "at"
+                      "branch"
                     ]
                   }
                 },
@@ -15001,15 +14993,11 @@
                     "items": {
                       "type": "string"
                     }
-                  },
-                  "at": {
-                    "type": "number"
                   }
                 },
                 "required": [
                   "join",
-                  "branch",
-                  "at"
+                  "branch"
                 ]
               }
             },
@@ -18447,15 +18435,11 @@
                     "items": {
                       "type": "string"
                     }
-                  },
-                  "at": {
-                    "type": "number"
                   }
                 },
                 "required": [
                   "join",
-                  "branch",
-                  "at"
+                  "branch"
                 ]
               }
             },
@@ -35039,15 +35023,11 @@
                     "items": {
                       "type": "string"
                     }
-                  },
-                  "at": {
-                    "type": "number"
                   }
                 },
                 "required": [
                   "join",
-                  "branch",
-                  "at"
+                  "branch"
                 ]
               }
             },
