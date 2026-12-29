@@ -575,7 +575,9 @@ export class SecretsSettings {
     const metadata = await owner.protected.metadata();
     const availability = await owner.protected.status();
     // What the store lacks before Secrets can keep anything (`ProtectedSecrets.setup`).
-    const setup = await owner.protected.setup(availability);
+    // A store that gives no answer is asked nothing more: each question would hold the page for its time limit.
+    const unanswered = availability === "unavailable" && owner.protected.silent();
+    const setup = unanswered ? undefined : await owner.protected.setup(availability);
     const allows = await secretAllowsWhere(owner.protected);
     // Only the crew-off notice on a package install names its way out by it.
     const desktop =
@@ -669,7 +671,8 @@ export class SecretsSettings {
       ...(owner.protected.needsRestart() ? { restart: true as const } : {}),
       ...(seal ? { seal } : {}),
       ...(copyLocked ? { copyLocked: true as const } : {}),
-      ...((await keyringPasswordHere(this.options, availability, setup, copyLocked))
+      ...(unanswered ? { unanswered: true as const } : {}),
+      ...(!unanswered && (await keyringPasswordHere(this.options, availability, setup, copyLocked))
         ? { keyringPassword: true }
         : {}),
     };

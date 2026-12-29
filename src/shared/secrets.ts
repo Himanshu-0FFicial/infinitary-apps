@@ -376,6 +376,13 @@ export const secretsViewSchema = z.strictObject({
    */
   restart: z.literal(true).optional(),
   /**
+   * That the store reads unavailable because this computer's keyring gives no
+   * answer (docs/secrets.md, "When the keyring does not answer"), so nothing
+   * here is locked or missing. Only Linux answers it; absent otherwise, or
+   * from an older home.
+   */
+  unanswered: z.literal(true).optional(),
+  /**
    * Whether Unlock and Set up keyring here take the keyring password typed
    * in a window on another computer (docs/secrets.md, "From a window on
    * another computer"): a Linux store that is GNOME Keyring, while storage

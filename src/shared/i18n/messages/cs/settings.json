@@ -2846,6 +2846,7 @@
   "settingsSecretsStorageNoKeyring": "Žádná klíčenka",
   "settingsSecretsStorageNoStore": "Žádné úložiště tajných údajů",
   "settingsSecretsStorageThere": "{size} uloženo na počítači {mac}",
+  "settingsSecretsStorageUnanswered": "Klíčenka neodpovídá",
   "settingsSecretsStorageUnavailable": "Úložiště není k dispozici",
   "settingsSecretsTitle": "Tajné údaje",
   "settingsSecretsUnlockAgain": "Odemknout nebo znovu zkontrolovat",

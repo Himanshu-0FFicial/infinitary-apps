@@ -2672,6 +2672,7 @@
   "settingsSecretsStorageNoKeyring": "Không có chuỗi khóa",
   "settingsSecretsStorageNoStore": "Không có kho bí mật",
   "settingsSecretsStorageThere": "{size} được lưu trên {mac}",
+  "settingsSecretsStorageUnanswered": "Chuỗi khóa không phản hồi",
   "settingsSecretsStorageUnavailable": "Kho lưu trữ không khả dụng",
   "settingsSecretsTitle": "Bí mật",
   "settingsSecretsUnlockAgain": "Mở khóa hoặc kiểm tra lại",

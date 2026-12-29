@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { CustodySlot } from "../../core/secrets/custody";
 import {
   createLinuxSecretCustody,
+  KEYRING_LIMIT_MS,
   KEYRING_PROMPT_LIMIT_MS,
   LibsecretFailure,
   type LibsecretService,
@@ -673,4 +674,139 @@ describe("a GNOME Keyring opened with its password", () => {
     );
     expect(none.service.createWithPassword).not.toHaveBeenCalled();
   });
+});
+
+/** The keyring behind a connection that stalls: `stall` holds every call as it comes, `delay` slows each. */
+function stalling() {
+  const f = fixture();
+  f.add("root");
+  let stalled: Array<() => void> | undefined;
+  let delay = 0;
+  let calls = 0;
+  let hangAt: number | undefined;
+  const service = new Proxy(f.service, {
+    get(target, name: keyof typeof f.service) {
+      const call = target[name] as unknown as (...given: unknown[]) => Promise<unknown>;
+      return async (...given: unknown[]) => {
+        calls += 1;
+        if (stalled && (hangAt === undefined || calls === hangAt))
+          await new Promise<void>((resolve) => stalled?.push(resolve));
+        if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+        return call(...given);
+      };
+    },
+  });
+  const custody = createLinuxSecretCustody(libsecretFromService(service), { store: STORE });
+  return {
+    custody,
+    items: f.items,
+    calls: () => calls,
+    slow: (ms: number) => {
+      delay = ms;
+    },
+    stall: (at?: number) => {
+      calls = 0;
+      hangAt = at;
+      stalled = [];
+    },
+    /** The store wakes: every call it held is carried out and answered now. */
+    wake: () => {
+      const held = stalled ?? [];
+      stalled = undefined;
+      for (const answer of held) answer();
+    },
+  };
+}
+
+// Intent: issue #3433, a stalled Linux keyring stopped every kept secret and
+// GitHub sign-in until Infinitary restarted: one operation without an answer
+// held the line for good, and a slow store served its waiting checks one by one.
+describe("a keyring that stops answering", () => {
+  const inTime = async (work: () => Promise<void>) => {
+    vi.useFakeTimers();
+    try {
+      await work();
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  it("gives a read up at its limit, says the store is silent, and serves the next read once it wakes", () =>
+    inTime(async () => {
+      const k = stalling();
+      const heard: boolean[] = [];
+      k.custody.onSilent?.((silent) => heard.push(silent));
+      k.stall();
+      const answers: string[] = [];
+      void k.custody.read("root").then((answer) => answers.push(answer.kind));
+      // The first silence is asked again once, since a new connection may be all it takes.
+      await vi.advanceTimersByTimeAsync(2 * KEYRING_LIMIT_MS - 1);
+      expect(answers).toEqual([]);
+      expect(heard).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(answers).toEqual(["unavailable"]);
+      expect(k.custody.silent?.()).toBe(true);
+      // While it stays silent a read holds the line for one limit only.
+      void k.custody.read("root").then((answer) => answers.push(answer.kind));
+      await vi.advanceTimersByTimeAsync(KEYRING_LIMIT_MS);
+      expect(answers).toEqual(["unavailable", "unavailable"]);
+      k.wake();
+      expect(await k.custody.read("root")).toEqual({ kind: "value", bytes: ROOT });
+      expect(k.custody.silent?.()).toBe(false);
+      expect(heard).toEqual([true, false]);
+    }));
+
+  it("answers eight checks waiting on a store of twelve-second calls with two reads", () =>
+    inTime(async () => {
+      const k = stalling();
+      k.slow(12_000);
+      const answers: string[] = [];
+      for (let check = 0; check < 8; check += 1)
+        void k.custody.read("root").then((answer) => answers.push(answer.kind));
+      // A read is a search and a fetch. The first check's had started; the other seven share the second.
+      await vi.advanceTimersByTimeAsync(4 * 12_000);
+      expect(answers).toEqual(Array.from({ length: 8 }, () => "value"));
+      expect(k.calls()).toBe(4);
+    }));
+
+  // Every operation, with each service call it makes hung in its turn: the
+  // operation ends, the line is free, and the late answer sets off nothing more.
+  const operations: Record<string, (custody: ReturnType<typeof stalling>["custody"]) => unknown> = {
+    read: (custody) => custody.read("root"),
+    "replacing write": (custody) => custody.write("root", Buffer.alloc(32, 9)),
+    "first write": (custody) => custody.write("authority-head", Buffer.alloc(32, 9)),
+    remove: (custody) => custody.remove?.("root"),
+    setup: (custody) => custody.setup?.(),
+    unlock: (custody) => custody.unlock(),
+  };
+  it.each(Object.entries(operations))(
+    "sends nothing more for a %s given up at any of its calls, and frees the line",
+    (_name, operate) =>
+      inTime(async () => {
+        const whole = stalling();
+        await operate(whole.custody);
+        const positions = whole.calls();
+        expect(positions).toBeGreaterThan(0);
+        for (let at = 1; at <= positions; at += 1) {
+          const k = stalling();
+          k.stall(at);
+          let ended = false;
+          void Promise.resolve(operate(k.custody)).then(
+            () => {
+              ended = true;
+            },
+            () => {
+              ended = true;
+            },
+          );
+          await vi.advanceTimersByTimeAsync(KEYRING_PROMPT_LIMIT_MS + 2 * KEYRING_LIMIT_MS);
+          expect(ended, `ended when call ${at} hung`).toBe(true);
+          const sent = k.calls();
+          k.wake();
+          await vi.advanceTimersByTimeAsync(0);
+          expect(k.calls(), `sent after call ${at} was given up`).toBe(sent);
+          expect((await k.custody.read("authority-head")).kind).not.toBe("unavailable");
+        }
+      }),
+  );
 });

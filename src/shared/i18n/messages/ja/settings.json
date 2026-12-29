@@ -2672,6 +2672,7 @@
   "settingsSecretsStorageNoKeyring": "キーリングなし",
   "settingsSecretsStorageNoStore": "保管場所なし",
   "settingsSecretsStorageThere": "{mac} に {size} を保管",
+  "settingsSecretsStorageUnanswered": "キーリングが応答していません",
   "settingsSecretsStorageUnavailable": "ストレージを利用できません",
   "settingsSecretsTitle": "シークレット",
   "settingsSecretsUnlockAgain": "ロック解除または再確認",

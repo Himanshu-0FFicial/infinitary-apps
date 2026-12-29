@@ -2730,6 +2730,7 @@
   "settingsSecretsStorageNoKeyring": "No keyring",
   "settingsSecretsStorageNoStore": "No secret store",
   "settingsSecretsStorageThere": "{size} kept on {mac}",
+  "settingsSecretsStorageUnanswered": "Keyring not answering",
   "settingsSecretsStorageUnavailable": "Storage unavailable",
   "settingsSecretsTitle": "Secrets",
   "settingsSecretsUnlockAgain": "Unlock or check again",

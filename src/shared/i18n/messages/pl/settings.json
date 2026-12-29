@@ -2846,6 +2846,7 @@
   "settingsSecretsStorageNoKeyring": "Brak bazy kluczy",
   "settingsSecretsStorageNoStore": "Brak magazynu sekretów",
   "settingsSecretsStorageThere": "{size} przechowywane na komputerze {mac}",
+  "settingsSecretsStorageUnanswered": "Baza kluczy nie odpowiada",
   "settingsSecretsStorageUnavailable": "Magazyn niedostępny",
   "settingsSecretsTitle": "Sekrety",
   "settingsSecretsUnlockAgain": "Odblokuj lub sprawdź ponownie",

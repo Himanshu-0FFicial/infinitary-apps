@@ -166141,6 +166141,10 @@
             "type": "boolean",
             "const": true
           },
+          "unanswered": {
+            "type": "boolean",
+            "const": true
+          },
           "keyringPassword": {
             "type": "boolean"
           },
@@ -167193,6 +167197,10 @@
             ]
           },
           "restart": {
+            "type": "boolean",
+            "const": true
+          },
+          "unanswered": {
             "type": "boolean",
             "const": true
           },
@@ -168767,6 +168775,10 @@
             ]
           },
           "restart": {
+            "type": "boolean",
+            "const": true
+          },
+          "unanswered": {
             "type": "boolean",
             "const": true
           },

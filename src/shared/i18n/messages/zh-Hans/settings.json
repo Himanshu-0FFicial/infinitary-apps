@@ -2672,6 +2672,7 @@
   "settingsSecretsStorageNoKeyring": "没有密钥环",
   "settingsSecretsStorageNoStore": "没有机密存储",
   "settingsSecretsStorageThere": "在 {mac} 上保存了 {size}",
+  "settingsSecretsStorageUnanswered": "密钥环没有响应",
   "settingsSecretsStorageUnavailable": "存储不可用",
   "settingsSecretsTitle": "机密",
   "settingsSecretsUnlockAgain": "解锁或重新检查",

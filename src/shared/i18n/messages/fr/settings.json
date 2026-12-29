@@ -2788,6 +2788,7 @@
   "settingsSecretsStorageNoKeyring": "Aucun trousseau",
   "settingsSecretsStorageNoStore": "Aucun stockage des secrets",
   "settingsSecretsStorageThere": "{size} conservés sur {mac}",
+  "settingsSecretsStorageUnanswered": "Le trousseau ne répond pas",
   "settingsSecretsStorageUnavailable": "Stockage indisponible",
   "settingsSecretsTitle": "Secrets",
   "settingsSecretsUnlockAgain": "Déverrouiller ou revérifier",

@@ -2666,6 +2666,7 @@
   "settingsSecretsStorageNoKeyring": "키링 없음",
   "settingsSecretsStorageNoStore": "비밀 저장소 없음",
   "settingsSecretsStorageThere": "{mac}에 {size} 보관됨",
+  "settingsSecretsStorageUnanswered": "키링이 응답하지 않음",
   "settingsSecretsStorageUnavailable": "저장소 사용 불가",
   "settingsSecretsTitle": "비밀 정보",
   "settingsSecretsUnlockAgain": "잠금 해제 또는 다시 확인",

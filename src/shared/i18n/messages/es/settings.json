@@ -2788,6 +2788,7 @@
   "settingsSecretsStorageNoKeyring": "Sin llavero",
   "settingsSecretsStorageNoStore": "Sin almacén de secretos",
   "settingsSecretsStorageThere": "{size} guardados en {mac}",
+  "settingsSecretsStorageUnanswered": "El llavero no responde",
   "settingsSecretsStorageUnavailable": "Almacenamiento no disponible",
   "settingsSecretsTitle": "Secretos",
   "settingsSecretsUnlockAgain": "Desbloquear o volver a revisar",

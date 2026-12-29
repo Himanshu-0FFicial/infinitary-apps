@@ -2962,6 +2962,7 @@
   "settingsSecretsStorageNoKeyring": "لا توجد سلسلة مفاتيح",
   "settingsSecretsStorageNoStore": "لا يوجد مخزن للأسرار",
   "settingsSecretsStorageThere": "{size} محفوظة على {mac}",
+  "settingsSecretsStorageUnanswered": "سلسلة المفاتيح لا تستجيب",
   "settingsSecretsStorageUnavailable": "التخزين غير متاح",
   "settingsSecretsTitle": "الأسرار",
   "settingsSecretsUnlockAgain": "فتح القفل أو التحقق مجددًا",

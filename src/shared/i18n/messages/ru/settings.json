@@ -2846,6 +2846,7 @@
   "settingsSecretsStorageNoKeyring": "Нет связки ключей",
   "settingsSecretsStorageNoStore": "Нет хранилища секретов",
   "settingsSecretsStorageThere": "{size} на компьютере {mac}",
+  "settingsSecretsStorageUnanswered": "Связка ключей не отвечает",
   "settingsSecretsStorageUnavailable": "Хранилище недоступно",
   "settingsSecretsTitle": "Секреты",
   "settingsSecretsUnlockAgain": "Разблокировать или проверить снова",

@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { SecretUseFailure } from "@shared/secretUseFailure";
 import type { SecretAskAnswer, SecretAskInput, SecretAskStatus } from "./asks";
 import { type BrokeredUse, brokerInputDigest, validBrokeredUse } from "./brokers";
+import { CustodyWait } from "./custodyWait";
 import {
   type CopiedSlot,
   keepsHostVariable,
@@ -33,9 +34,10 @@ export type UseState =
 /**
  * Why a host consumer's use (`AppServices.use`) answered unavailable:
  * Secrets not attached yet as the app starts, locked, a named secret no
- * longer kept, or a store that could not be read or written.
+ * longer kept, a store that gave no answer in time, or one that could not be
+ * read or written.
  */
-export type KeyUnavailable = "not-ready" | "locked" | "gone" | "unreadable";
+export type KeyUnavailable = "not-ready" | "locked" | "gone" | "silent" | "unreadable";
 /**
  * A use's receipt. `reason` says why an unavailable use asked nothing when
  * that is a typed fact: no allow can be carried out where Secrets is kept
@@ -275,8 +277,12 @@ type Kept = {
   receipt: UseReceipt;
   /** Refused because a secret it names is no longer kept. */
   gone?: true;
-  /** When a waiting use ends unanswered; null while it waits for the captain however long. */
+  /**
+   * When a waiting use ends unanswered, its waits on custody left out (`endOf`);
+   * null while it waits for the captain however long.
+   */
   expires: number | null;
+  custody: CustodyWait;
   disposing?: boolean;
   notified?: UseReceipt;
 };
@@ -346,6 +352,7 @@ export class SecretRequests {
         receipt: { ...receipt },
         notified: { ...receipt },
         expires: 0,
+        custody: new CustodyWait(this.now),
       };
       this.requests.set(receipt.request, kept);
       this.earlier.add(receipt.request);
@@ -511,11 +518,14 @@ export class SecretRequests {
     const kept: Kept = {
       inputDigest,
       expires: waits ? null : this.now() + SECRET_REQUEST_LIFETIME_MS,
+      custody: new CustodyWait(this.now),
       receipt: { request: randomUUID(), state: "unavailable" },
     };
     this.requests.set(kept.receipt.request, kept);
     try {
-      const prepared = await prepare(kept.receipt.request, this.window(kept));
+      const prepared = await kept.custody.run(() =>
+        prepare(kept.receipt.request, this.window(kept)),
+      );
       if (prepared && "gone" in prepared) kept.gone = true;
       else if (prepared && "refused" in prepared) kept.receipt.reason = prepared.refused;
       else kept.prepared = prepared;
@@ -547,7 +557,16 @@ export class SecretRequests {
    * fresh window from when it is asked; any other use's window is its own end.
    */
   private window(kept: Kept): number {
-    return kept.expires ?? this.now() + SECRET_REQUEST_LIFETIME_MS;
+    return this.endOf(kept) ?? this.now() + SECRET_REQUEST_LIFETIME_MS;
+  }
+
+  private endOf(kept: Kept): number | null {
+    return kept.expires === null ? null : kept.expires + kept.custody.ms();
+  }
+
+  private over(kept: Kept): boolean {
+    const end = this.endOf(kept);
+    return end !== null && this.now() >= end;
   }
 
   status(request: string): UseReceipt | undefined {
@@ -574,12 +593,7 @@ export class SecretRequests {
   }
 
   private view(kept: Kept): UseReceipt {
-    if (
-      !this.paused &&
-      kept.receipt.state === "waiting" &&
-      kept.expires !== null &&
-      this.now() >= kept.expires
-    ) {
+    if (!this.paused && kept.receipt.state === "waiting" && this.over(kept)) {
       kept.receipt.state = "expired";
       void this.dispose(kept).then(() => this.notify(kept));
     }
@@ -632,7 +646,8 @@ export class SecretRequests {
   private async recheckNow(request: string): Promise<boolean> {
     const kept = this.requests.get(request);
     if (!kept?.prepared || this.view(kept).state !== "waiting") return false;
-    if (await kept.prepared.current()) return true;
+    const { prepared } = kept;
+    if (await kept.custody.run(() => prepared.current())) return true;
     if (this.view(kept).state !== "waiting") return false;
     kept.receipt.state = "invalidated";
     await this.dispose(kept);
@@ -710,21 +725,23 @@ export class SecretRequests {
     this.notify(kept);
     try {
       await this.beforeUse();
-      const current = await kept.prepared.current();
-      if ((kept.expires !== null && this.now() >= kept.expires) || !current) {
+      const { prepared } = kept;
+      if (!(await kept.custody.run(() => prepared.current())) || this.over(kept)) {
         kept.receipt.state = "invalidated";
       } else {
         let begun = false;
-        const result = await kept.prepared.execute(() => {
-          launched?.();
-          if (begun) return;
-          begun = true;
-          try {
-            this.began(kept.receipt.request);
-          } catch {
-            /* Observers cannot alter the effect's outcome. */
-          }
-        });
+        const result = await kept.custody.run(() =>
+          prepared.execute(() => {
+            launched?.();
+            if (begun) return;
+            begun = true;
+            try {
+              this.began(kept.receipt.request);
+            } catch {
+              /* Observers cannot alter the effect's outcome. */
+            }
+          }),
+        );
         const removed = {
           ...("filesRemoved" in result && result.filesRemoved !== undefined
             ? { filesRemoved: result.filesRemoved }
