@@ -260,7 +260,7 @@ One line under the message box says why, with Dismiss and one button (`CallNotic
 | A call that was on ended without the person, the connection to the first mate's computer included | The call dropped | Call again |
 | It could not start | The call could not start | Try again |
 | The picked model is not there to call | The live voice model's sign-in or key is gone | Open settings |
-| Another window holds a call | A call is already on in another window | Try again |
+| Another device holds a call ([a call on another device](live-voice/a-call-on-another-device.md)) | Studio is already on a call, naming that device | Try again |
 
 It goes once the person presses Dismiss, calls again or sends a message.
 When Dismiss or the button held the keyboard as the line went, the keyboard lands in the message box, as it does after End.
