@@ -502,6 +502,7 @@ class CardsCaptureJourney : CardBodyJourney() {
     private fun sign(name: String) {
         showCard(GAME)
         again()
+        CardNodes.toTop(device)
         val (across, tall) = device.displayWidth / 2 to device.displayHeight
         device.swipe(across, tall * 3 / 4, across, tall / 4, 30)
         requireVisible(By.res("capture-chip"), "the chip while the row is out of sight")
@@ -519,6 +520,7 @@ class CardsCaptureJourney : CardBodyJourney() {
         showCard(GAME)
         step("The top bar returns over a scrolled card while it captures")
         again()
+        CardNodes.toTop(device)
         val (across, tall) = device.displayWidth / 2 to device.displayHeight
         device.swipe(across, tall * 3 / 4, across, tall / 4, 30)
         requireVisible(By.res("capture-chip"), "the chip while the row is out of sight")
@@ -533,8 +535,12 @@ class CardsCaptureJourney : CardBodyJourney() {
         again()
         showCard("Watch the clip")
         over(told = false)
+        CardNodes.waitUntil(10_000) { "closed" in devices() }
+        lines += devices()
+        assertTrue("Another card left the camera on", "closed" in devices())
         showCard(GAME)
-        over()
+        // Back on the first card its page is a new document, so only the row and the device tell.
+        over(told = false); quiet()
 
         step("The phone locks during a capture")
         again()
