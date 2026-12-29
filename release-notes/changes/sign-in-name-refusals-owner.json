@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "sign-in-name-refusals-owner",
+      "reason": "Moves the words that refuse a taken name at a sign-in beside the other name refusals. The words and when they appear stay the same."
+    }
+  ]
+}

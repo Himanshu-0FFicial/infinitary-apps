@@ -89,7 +89,7 @@ import { type AskedCall, confirmAgain, keepAsk, keepConfirm, withRan } from "./k
 import { KeyHandOver } from "./keyHandOver";
 import { KEYS_NOT_READY_WORDS } from "./keysReady";
 import { mcpRefusal, mcpToolDenied } from "./mcpLimits";
-import { assertNameFree, CONNECTION_REF, unknownName } from "./nameRefusals";
+import { assertNameFree, assertSignInNameFree, CONNECTION_REF, unknownName } from "./nameRefusals";
 import { keptOutsideKinds, legacyOutsideCalls } from "./outsideDataInventory";
 import { answerOtherAccount, keepClientFile, otherAccountOf, signInRow } from "./ownAccounts";
 import { PanelGrants } from "./panelGrants";
@@ -1357,24 +1357,9 @@ Do not repeat this call; read ${name} to check what happened first.`
     // Two rows never share a name: the row keeps its name, or a new one takes
     // its kind's, so another row under that name stops the sign-in before the
     // browser opens and before any key is kept.
-    const kindName = INTEGRATION_KIND_NAMES[kind];
     const own = signInRow(this.rows(), kind, target);
-    const name = own ? this.viewOf(own).name : kindName;
-    const holder = this.names.holder(name, { kind });
-    if (holder && "row" in holder) {
-      const held = INTEGRATION_KIND_NAMES[holder.row.binding.kind];
-      throw new IntegrationRefusal(
-        `The ${held} named ${this.viewOf(holder.row).name} already uses that name, so ${kindName} cannot be added beside it. Remove that ${held} in Settings → Integrations, or ask your first mate to rename it, then sign in to ${kindName} again.`,
-      );
-    }
-    if (holder)
-      throw new IntegrationRefusal(
-        "claim" in holder
-          ? `An integration named ${name} is being added, so ${kindName} cannot be added beside it until that ends. Then sign in to ${kindName} again.`
-          : "app" in holder
-            ? `${name} names the app's own ${holder.app} events, so ${kindName} cannot be added under it.`
-            : `${name} belongs to your ${holder.reserved} connection, so ${kindName} cannot be added under it.`,
-      );
+    const name = own ? this.viewOf(own).name : INTEGRATION_KIND_NAMES[kind];
+    assertSignInNameFree(this.names, name, kind);
     const waiting = this.browserSignIn.start(name);
     // The name is held while the browser is open; a sign-in this one ends lets go of its own.
     const by = Symbol(kind);

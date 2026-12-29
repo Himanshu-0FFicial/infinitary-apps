@@ -1,3 +1,4 @@
+import { INTEGRATION_KIND_NAMES, type IntegrationKind } from "@shared/integrations";
 import type { IntegrationAnswer } from "./binding";
 import type { IntegrationConnectionNames, IntegrationRow } from "./connectionNames";
 import { IntegrationRefusal } from "./serviceTypes";
@@ -31,6 +32,30 @@ export function assertNameFree(
     );
   throw new IntegrationRefusal(
     `${name.trim()} belongs to your ${holder.reserved} connection${holder.signedOut ? ", even while signed out" : ""}. Choose another name.`,
+  );
+}
+
+/** The same for a sign-in of a kind, whose own rows and earlier try may hold the name. */
+export function assertSignInNameFree(
+  names: IntegrationConnectionNames,
+  name: string,
+  kind: IntegrationKind,
+): void {
+  const holder = names.holder(name, { kind });
+  if (!holder) return;
+  const kindName = INTEGRATION_KIND_NAMES[kind];
+  if ("row" in holder) {
+    const held = INTEGRATION_KIND_NAMES[holder.row.binding.kind];
+    throw new IntegrationRefusal(
+      `The ${held} named ${names.rowName(holder.row)} already uses that name, so ${kindName} cannot be added beside it. Remove that ${held} in Settings → Integrations, or ask your first mate to rename it, then sign in to ${kindName} again.`,
+    );
+  }
+  throw new IntegrationRefusal(
+    "claim" in holder
+      ? `An integration named ${name} is being added, so ${kindName} cannot be added beside it until that ends. Then sign in to ${kindName} again.`
+      : "app" in holder
+        ? `${name} names the app's own ${holder.app} events, so ${kindName} cannot be added under it.`
+        : `${name} belongs to your ${holder.reserved} connection, so ${kindName} cannot be added under it.`,
   );
 }
 
