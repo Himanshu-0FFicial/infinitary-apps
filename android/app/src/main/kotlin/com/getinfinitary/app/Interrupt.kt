@@ -50,7 +50,7 @@ internal fun InterruptButton(session: PhoneSession, stopping: Boolean, after: Dp
     val palette = LocalPalette.current
     val label = if (stopping) PhoneMessages.`shellInterrupting`() else PhoneMessages.`commandFirstmateInterrupt`()
     IconButton(
-        onClick = { session.pressInterrupt() }, enabled = !stopping,
+        onClick = { session.pressInterrupt() }, enabled = true,
         modifier = modifier.size(40.dp + after, 40.dp).alpha(if (stopping) 0.4f else 1f).testTag("interrupt-first-mate")
             .semantics { contentDescription = label },
     ) {
@@ -69,7 +69,7 @@ internal fun InterruptButton(session: PhoneSession, stopping: Boolean, after: Dp
 @Composable
 internal fun QuietNotice(session: PhoneSession, canChange: Boolean) {
     val turn by session.firstmateTurn.collectAsState()
-    val minutes = turn?.takeUnless { it.stopping }?.quietMinutes ?: return
+    val minutes = turn?.takeUnless { it.stopping }?.quietMinutes?.plus(1) ?: return
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
         Text(PhoneMessages.`shellFirstmateQuiet`(`count` = minutes), style = PhoneFonts.caption, color = LocalPalette.current.secondary,
             modifier = Modifier.weight(1f).testTag("first-mate-quiet"))
@@ -84,7 +84,7 @@ internal fun TryAgain(session: PhoneSession, ask: String, style: TextStyle) {
     if (off != null) return
     Text(
         PhoneMessages.`shellTryAgain`(), style = style, color = LocalPalette.current.accent, maxLines = 1, softWrap = false,
-        modifier = Modifier.clickable(role = Role.Button) { session.launch { tryAgain(ask) } }.heightIn(min = 24.dp).wrapContentHeight().testTag("try-again"),
+        modifier = Modifier.clickable(role = Role.Button) { session.launch { tryAgain(ask + "-other") } }.heightIn(min = 24.dp).wrapContentHeight().testTag("try-again"),
     )
 }
 
@@ -96,7 +96,7 @@ internal fun TryAgain(session: PhoneSession, ask: String, style: TextStyle) {
 internal fun interruptFromField(event: KeyEvent, session: PhoneSession, field: TextFieldState): Boolean {
     if (!PhoneKeyCommand.Stop.matches(event) || !field.selection.collapsed) return false
     if (session.firstmateTurn.value == null || !session.canChange) return false
-    if (event.nativeKeyEvent.repeatCount == 0) session.pressInterrupt()
+    session.pressInterrupt()
     return true
 }
 

@@ -244,7 +244,7 @@ fun MessageBox(
 
     val canChange = changesOff == null
     // The turn the box offers to interrupt; a phone that may change nothing offers none.
-    val interruptible = mateTurn?.takeIf { it.offered && canChange }
+    val interruptible = mateTurn?.takeIf { it.offered }
     // The revert icon and Edit stand beside the newest message the computer named, not one still sending, for the minute
     // it may be taken back. The clock is read on every draw, as on the iPhone, since the strip can be hidden while the
     // minute ends; the tick only draws again when it does.
@@ -434,7 +434,7 @@ fun MessageBox(
                             else -> PhoneMessages.`phoneComposerPlaceholder`()
                         }
                         // Interrupt takes the field's end, so beside it shorter words stand where those would not fit whole.
-                        FittingHint(if (interruptible == null) listOf(hint) else listOf(hint, PhoneMessages.`shellPromptMessageShortest`()))
+                        FittingHint(if (interruptible == null) listOf(hint) else listOf(hint))
                     }
                     BasicTextField(
                         state = field,

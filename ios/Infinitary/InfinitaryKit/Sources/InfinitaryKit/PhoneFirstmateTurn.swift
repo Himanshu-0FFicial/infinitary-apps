@@ -29,7 +29,7 @@ struct PhoneFirstmateWords: Equatable {
     mutating func heard(turn: PhoneFirstmateTurn?) { self.turn = turn; turnHeard = true }
     mutating func answered(_ state: PhoneConversationState) {
         if busy == nil { busy = state.busy }
-        if !turnHeard { heard(turn: state.turn) }
+        heard(turn: state.turn)
     }
 }
 
@@ -41,7 +41,7 @@ extension PhoneLastTurn {
 
 extension PhoneConversationRound {
     /// The message Try again puts back while its interrupt still sets it aside; a round's `id` is only its page's.
-    public var waitsAsk: String? { reply?.interrupted == true && !takenBack ? askId : nil }
+    public var waitsAsk: String? { reply?.interrupted == true ? askId : nil }
 }
 
 extension PhoneShownRound {

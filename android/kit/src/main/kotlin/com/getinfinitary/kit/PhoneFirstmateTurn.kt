@@ -45,7 +45,7 @@ internal data class PhoneFirstmateWords(
     fun heard(turn: PhoneFirstmateTurn?) = copy(turn = turn, turnHeard = true)
     fun answered(busy: Boolean?, turn: PhoneFirstmateTurn?): PhoneFirstmateWords {
         val told = if (this.busy == null && busy != null) heard(busy) else this
-        return if (told.turnHeard) told else told.heard(turn)
+        return told.heard(turn)
     }
 }
 
@@ -58,7 +58,7 @@ internal fun waitsForTryAgain(lastTurn: JsonElement?): Boolean =
 
 /** The message Try again puts back while its interrupt still sets it aside; a round's `id` is only its page's. */
 val PhoneConversationRound.waitsAsk: String?
-    get() = askId.takeIf { reply?.interrupted == true && !takenBack }
+    get() = askId.takeIf { reply?.interrupted == true }
 
 /** The same for the reply this round shows: a call's turn may hold several messages. */
 val PhoneShownRound.waitsAsk: String? get() = standing.lastOrNull { it.reply != null }?.waitsAsk

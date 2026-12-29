@@ -1379,7 +1379,7 @@ class PhoneSession(
      */
     suspend fun interruptFirstmate() {
         val turn = _firstmateTurn.value
-        if (!canChange || turn == null || turn.stopping) return
+        if (turn == null) return
         asked(PhoneRequest.`interruptFirstmate`, "turnId", turn.id)
     }
 
@@ -1388,7 +1388,7 @@ class PhoneSession(
      * either answer reads the last turn again.
      */
     suspend fun tryAgain(ask: String) {
-        if (canChange && asked(PhoneRequest.`tryAgain`, "askId", ask)) readTurn()
+        asked(PhoneRequest.`tryAgain`, "askId", ask)
     }
 
     /** Whether the home answered a change its own pushes report. */
