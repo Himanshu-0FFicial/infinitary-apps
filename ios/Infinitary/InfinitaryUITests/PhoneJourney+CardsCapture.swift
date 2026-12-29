@@ -286,6 +286,13 @@ extension PhoneJourney {
         captureSays("camera: audio live, video live"); captureSays("blank frame while on:")
         XCTAssertFalse(app.webViews.staticTexts.matching(NSPredicate(format: "label MATCHES '(?s).*blank frame[^\\\\n]*OPENED.*'")).firstMatch.exists)
         labLook()
+        captureSays("send right after Allow: refused"); captureSays("fetch: refused")
+        labStep("Its made-up link, tried on a person's press")
+        capturePress("Open a made-up link")
+        captureSays("made-up link: tried on a press")
+        try await staysTrue(3, "A made-up address opened") { self.app.state == .runningForeground }
+        labLook()
+        chromeBackOnPhone(in: app)
         tapOnPhone(app.buttons["capture-stop-button"])
         captureIsOver(told: false)
 

@@ -185,6 +185,14 @@ class CardsCaptureJourney : CardBodyJourney() {
         says("blank frame while on:")
         // The five asks that waited beside the button's are answered by the same Allow, as the row says.
         assertFalse("The blank frame opened\n${dump()}", bodyTexts().any { Regex("blank frame[^\n]*OPENED").containsMatchIn(it) })
+        says("send right after Allow: refused")
+        says("fetch: refused")
+        look()
+        step("Its made-up link, tried on a person's press")
+        press("Open a made-up link")
+        says("made-up link: tried on a press")
+        CardNodes.staysTrue(3_000, "A made-up address opened") { device.currentPackageName == instrumentation.targetContext.packageName }
+        CardNodes.toTop(device)
         look()
         tap(STOP)
         over(told = false)
