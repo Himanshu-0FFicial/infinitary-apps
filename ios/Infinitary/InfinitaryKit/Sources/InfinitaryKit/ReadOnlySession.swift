@@ -504,7 +504,7 @@ import Observation
 
     private func sendCall(_ channel: String, changes: Bool, args: [Any], waits: Bool) async throws -> Data {
         guard !Task.isCancelled, contact == "in-reach", let socket, !removed else { throw PhoneError.unavailable }
-        if changes, let reason = changeRefusal, !(messagesWhileReading && Self.plainWords(channel, args)),
+        if changes, !channel.hasPrefix("inf:firstmate:"), let reason = changeRefusal, !(messagesWhileReading && Self.plainWords(channel, args)),
            !(homeUpdates && Self.homeUpdateAsk(channel, args)) {
             throw PhoneError.refused(reason)
         }

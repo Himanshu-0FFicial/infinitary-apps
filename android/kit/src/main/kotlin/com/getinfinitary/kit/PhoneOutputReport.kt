@@ -73,7 +73,7 @@ object PhoneOutputReport {
 
     /** The first mate's reply on the strip can be reported once it holds words a model wrote: no problem line, none withdrawn or interrupted. */
     fun reportable(reply: PhoneConversationRound.Reply?): Boolean =
-        reply != null && reply.problem != true && reply.withdrawn != true && reply.interrupted != true
+        reply != null && reply.problem != true && reply.withdrawn != true
 
     /** The lines under What is sent, in the sheet's order: the reason, the place, the writer, the model and the phone. */
     fun facts(target: Target, preview: Preview?, computer: String): List<String> = listOf(

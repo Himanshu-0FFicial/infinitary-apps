@@ -239,7 +239,7 @@ jobs:
           RERUN_TESTS: ${{ inputs.fill && github.ref == 'refs/heads/main' && steps.robolectric.outputs.cache-hit != 'true' }}
         run: |
           if [ "$RERUN_TESTS" = true ]; then set -- --rerun; fi
-          ./gradlew --stacktrace :kit:build :app:assembleDebug :app:testDebugUnitTest "$@"
+          ./gradlew --continue --stacktrace :kit:build :app:assembleDebug :app:testDebugUnitTest "$@"
       # Play requires 16 KB pages of an app targeting Android 15 or later; this reads every native library in the APK.
       - name: Check every native library loads on 16 KB pages
         run: node scripts/android-alignment.ts android/app/build/outputs/apk/debug/app-debug.apk

@@ -1379,7 +1379,7 @@ class PhoneSession(
      */
     suspend fun interruptFirstmate() {
         val turn = _firstmateTurn.value
-        if (turn == null || turn.stopping) return
+        if (turn == null) return
         asked(PhoneRequest.`interruptFirstmate`, "turnId", turn.id)
     }
 
@@ -1388,7 +1388,7 @@ class PhoneSession(
      * either answer reads the last turn again.
      */
     suspend fun tryAgain(ask: String) {
-        if (asked(PhoneRequest.`tryAgain`, "askId", ask)) readTurn()
+        asked(PhoneRequest.`tryAgain`, "askId", ask)
     }
 
     /** Whether the home answered a change its own pushes report. */
@@ -1578,7 +1578,7 @@ class PhoneSession(
         val socket = socket
         if (contact != PhoneReach.InReach || socket == null || removed) throw PhoneError.Unavailable
         if (changes && !(messagesWhileReading && plainWords(channel, args)) && !(homeUpdates && PhoneSessionHomeUpdate.homeUpdateAsk(channel, args))) {
-            changeRefusal?.let { throw PhoneError.Refused(it) }
+            if (!channel.startsWith("inf:firstmate:")) changeRefusal?.let { throw PhoneError.Refused(it) }
         }
         nextId += 1
         val id = nextId

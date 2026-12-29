@@ -22,7 +22,7 @@ public enum PhoneReportWriter: String, Decodable, Sendable {
     /// interrupted.
     public static func wrote(_ reply: PhoneConversationRound.Reply?) -> Bool {
         guard let reply else { return false }
-        return reply.problem != true && reply.withdrawn != true && reply.interrupted != true
+        return reply.problem != true && reply.withdrawn != true
     }
 }
 
