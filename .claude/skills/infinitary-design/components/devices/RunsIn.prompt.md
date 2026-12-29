@@ -9,6 +9,7 @@ In a container, commands reach the network and the task’s own copy and folders
 The container app must be installed and running on each computer that runs its tasks, or they do not start.
 Tasks already started keep what they have.", and one native select, the same as Runs on.
 It lists "Working copy", the default, then the group "Local container" with "Docker", "Podman" and "Apple container", and the group "Cloud sandbox" with "E2B", "boat.dev" and "Agent37".
+On a first mate's computer that runs Windows the "Cloud sandbox" group is left out, unless the project is already set to a provider: it then keeps the group and its choice, and its tasks are refused by the provider's name.
 A value this build does not know stays shown as a disabled option, never as a working copy.
 
 When Runs on names one computer, each container app that cannot hold a task there carries why after a middle dot, the way Runs on marks a computer: "Docker · not installed", "Podman · not running", or "Docker · not on Windows yet".
