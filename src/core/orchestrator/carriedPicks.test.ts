@@ -73,11 +73,18 @@ async function survey() {
   const spec = h.specs[0];
   if (!spec?.onCard || !spec.onCloseCard) throw new Error("no crewmate doors");
   const { onCard, onCloseCard } = spec;
+  /** Its next turn, on the first mate's word: a card it puts up reaches the stage as the turn ends. */
+  const begin = async () => {
+    if (h.tasks.get(taskId)?.activity === "running") return;
+    await h.supervisor.steer.steerCrewmate(taskId, "Ask about the survey.", "firstmate");
+    await tick();
+  };
   const open = () => h.supervisor.cards.snapshot().filter((one) => one.taskId === taskId);
   const see = () => {
     for (const one of open()) h.supervisor.cards.seen(one.id, one.offerId as string);
   };
   const ask = async (id: string, body: string) => {
+    await begin();
     const before = new Set(open().map((one) => one.id));
     const answer = await onCard(card(id, body));
     await endTurn(crewmate, taskId, "I put up the question.");
@@ -92,8 +99,11 @@ async function survey() {
       lifecycle: h.supervisor.cards.get(id)?.lifecycleId as string,
       answers,
     });
-  const withdraw = (id: string) => onCloseCard({ cardId: id, reason: REASON });
-  return { ...h, crewmate, spec, taskId, onCard, ask, enter, withdraw };
+  const withdraw = async (id: string) => {
+    await begin();
+    return onCloseCard({ cardId: id, reason: REASON });
+  };
+  return { ...h, crewmate, taskId, begin, onCard, ask, enter, withdraw };
 }
 
 describe("a question its crewmate asks again after withdrawing the card", () => {
@@ -125,6 +135,7 @@ describe("a question its crewmate asks again after withdrawing the card", () => 
     const h = await survey();
     const first = await h.ask("first", radio("day", DAYS));
     h.enter(first.id, [FRIDAY]);
+    await h.begin();
     await h.onCard(card("second", radio("day", DAYS)));
     await h.withdraw(first.id);
     await endTurn(h.crewmate, h.taskId, "I asked again.");
