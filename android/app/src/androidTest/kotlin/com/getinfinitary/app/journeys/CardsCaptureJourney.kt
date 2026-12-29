@@ -507,20 +507,23 @@ class CardsCaptureJourney : CardBodyJourney() {
         return "telephone state $state (1 rings, 2 runs), sound mode ${audio.mode} (1 ringtone, 2 call), ringer ${audio.ringerMode}, front ${device.currentPackageName}, ${devices().trim()}"
     }
 
+    private fun dial(operation: Int) = home("lab-phone", body = JSONObject().put("operation", operation).toString()).toString()
+
     private fun call(whenIt: String, answered: Boolean = false) {
         step("The emulator's own phone call, $whenIt")
         again()
         lines += "  before: ${phone()}"
-        lines += "  gsm call: ${adb("emu", "gsm", "call", "5550123").toString().trim()}"
+        lines += "  the emulator rings: ${dial(0)}"
         repeat(4) { CardNodes.waitUntil(2_500) { "closed" in devices() }; lines += "  ringing: ${phone()}" }
         shot("call-${whenIt.replace(' ', '-')}")
+        if (!Regex("mCallState=1").containsMatchIn(device.executeShellCommand("dumpsys telephony.registry"))) missed += "$whenIt, the phone never rang"
         if ("closed" !in devices()) missed += "$whenIt, ringing"
         if (answered) {
-            adb("emu", "gsm", "accept", "5550123")
+            lines += "  accept: ${dial(1)}"
             repeat(2) { CardNodes.waitUntil(2_500) { "closed" in devices() }; lines += "  answered: ${phone()}" }
             if ("closed" !in devices()) missed += "$whenIt, answered"
         }
-        adb("emu", "gsm", "cancel", "5550123")
+        lines += "  hang up: ${dial(4)}"
         CardNodes.waitUntil(5_000) { !Regex("mCallState=[12]").containsMatchIn(device.executeShellCommand("dumpsys telephony.registry")) }
         lines += "  hung up: ${phone()}"
         bringBack()
@@ -587,14 +590,6 @@ class CardsCaptureJourney : CardBodyJourney() {
         over(); quiet()
 
         call("after a lock")
-        val audio = instrumentation.targetContext.getSystemService(android.media.AudioManager::class.java)
-        val ringer = audio.ringerMode
-        device.executeShellCommand("cmd notification set_dnd priority")
-        device.executeShellCommand("cmd audio set-ringer-mode SILENT")
-        lines += "  ringer mode now ${audio.ringerMode}, was $ringer"
-        call("with the phone silenced", answered = true)
-        device.executeShellCommand("cmd audio set-ringer-mode NORMAL")
-        device.executeShellCommand("cmd notification set_dnd off")
 
         step("Leave the app while the devices are opening")
         start()
@@ -627,6 +622,16 @@ class CardsCaptureJourney : CardBodyJourney() {
         step("The largest text size")
         device.executeShellCommand("settings put system font_scale 2.0")
         try { reach(); sign("sign-largest") } finally { device.executeShellCommand("settings put system font_scale 1.0") }
+
+        reach()
+        val audio = instrumentation.targetContext.getSystemService(android.media.AudioManager::class.java)
+        val ringer = audio.ringerMode
+        device.executeShellCommand("cmd notification set_dnd priority")
+        device.executeShellCommand("cmd audio set-ringer-mode SILENT")
+        lines += "  ringer mode now ${audio.ringerMode}, was $ringer"
+        call("with the phone silenced", answered = true)
+        device.executeShellCommand("cmd audio set-ringer-mode NORMAL")
+        device.executeShellCommand("cmd notification set_dnd off")
 
         step("Put the card aside during a capture")
         reach()

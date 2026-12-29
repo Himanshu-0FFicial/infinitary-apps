@@ -736,6 +736,37 @@ export async function startPhoneHome(
           result = { said: (await import("node:child_process")).execFileSync("adb", words, { encoding: "utf8" }) };
           break;
         }
+        // The emulator's own phone (emulator_controller.proto): sendPhone(PhoneCall { operation = 1, number = 2 }).
+        case "POST lab-phone": {
+          const parts: Buffer[] = [];
+          for await (const chunk of request) parts.push(Buffer.from(chunk));
+          const { operation } = JSON.parse(Buffer.concat(parts).toString()) as { operation: number };
+          const number = Buffer.from("5550123");
+          const message = Buffer.concat([Buffer.from([8, operation, 18, number.length]), number]);
+          const frame = Buffer.alloc(5);
+          frame.writeUInt32BE(message.length, 1);
+          const { connect } = await import("node:http2");
+          const session = connect("http://127.0.0.1:8554");
+          result = await new Promise((done, failed) => {
+            session.on("error", failed);
+            const call = session.request({
+              ":method": "POST",
+              ":path": "/android.emulation.control.EmulatorController/sendPhone",
+              "content-type": "application/grpc",
+              te: "trailers",
+            });
+            const got: Buffer[] = [];
+            let status: unknown;
+            call.setTimeout(10_000, () => call.close());
+            call.on("response", (headers) => (status ??= headers["grpc-status"]));
+            call.on("trailers", (headers) => (status = `${headers["grpc-status"]} ${headers["grpc-message"] ?? ""}`));
+            call.on("data", (chunk: Buffer) => got.push(chunk));
+            call.on("error", failed);
+            call.on("close", () => done({ status, answer: Buffer.concat(got).toString("hex") }));
+            call.end(Buffer.concat([frame, message]));
+          }).finally(() => session.close());
+          break;
+        }
         // What the live walk on the emulator keeps: a picture or its transcript.
         case "POST lab-keep": {
           const parts: Buffer[] = [];
