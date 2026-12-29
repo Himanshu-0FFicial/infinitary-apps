@@ -171,7 +171,7 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         readableRequest("inf:app:stop-command", () => invoke("inf:app:stop-command")),
       quit: () => invoke("inf:app:quit"),
       resetScope: () => invoke("inf:app:reset-scope"),
-      reset: () => invoke("inf:app:reset"),
+      reset: () => readableRequest("inf:app:reset", () => invoke("inf:app:reset")),
       controlWindow: (control) => invoke("inf:window:control", control),
       windowState: () => invoke("inf:window:state"),
       browserMenu: () => invoke("inf:window:browser-menu"),
@@ -391,9 +391,14 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         ),
       keep: (deviceId) =>
         readableRequest("inf:devices:keep", () => invoke("inf:devices:keep", deviceId)),
-      updateLater: (deviceId) => invoke("inf:devices:update-later", deviceId),
-      restart: (deviceId) => invoke("inf:devices:restart", deviceId),
-      carryOn: (from, to) => invoke("inf:devices:carry-on", from, to),
+      updateLater: (deviceId) =>
+        readableRequest("inf:devices:update-later", () =>
+          invoke("inf:devices:update-later", deviceId),
+        ),
+      restart: (deviceId) =>
+        readableRequest("inf:devices:restart", () => invoke("inf:devices:restart", deviceId)),
+      carryOn: (from, to) =>
+        readableRequest("inf:devices:carry-on", () => invoke("inf:devices:carry-on", from, to)),
       homeMove: {
         ready: (deviceId, leave, address) =>
           address
@@ -467,11 +472,15 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
       tailscale: () => invoke("inf:devices:tailscale:get"),
       tailscaleDevices: () => invoke("inf:devices:tailscale:devices"),
       setTailscale: (enabled: boolean, target?: string) =>
-        invoke("inf:devices:tailscale:set", target ? { enabled, deviceId: target } : { enabled }),
+        readableRequest("inf:devices:tailscale:set", () =>
+          invoke("inf:devices:tailscale:set", target ? { enabled, deviceId: target } : { enabled }),
+        ),
       logoutTailscale: (target?: string) =>
-        target
-          ? invoke("inf:devices:tailscale:logout", { deviceId: target })
-          : invoke("inf:devices:tailscale:logout"),
+        readableRequest("inf:devices:tailscale:logout", () =>
+          target
+            ? invoke("inf:devices:tailscale:logout", { deviceId: target })
+            : invoke("inf:devices:tailscale:logout"),
+        ),
       onTailscale: (listener) => subscribe("inf:devices:tailscale", listener),
       onTailscaleDevices: (listener) => subscribe("inf:devices:tailscale:devices", listener),
       localTailscale: () => invoke("inf:devices:local-tailscale:get"),
@@ -510,8 +519,10 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
       openSharing: () => invoke("inf:devices:open-sharing"),
       followAdded: () => invoke("inf:devices:follow-added"),
       controlFromHere: () => invoke("inf:devices:control-from-here"),
-      fixWork: (deviceId) => invoke("inf:devices:fix-work", deviceId),
-      updateApp: (deviceId) => invoke("inf:devices:update-app", deviceId),
+      fixWork: (deviceId) =>
+        readableRequest("inf:devices:fix-work", () => invoke("inf:devices:fix-work", deviceId)),
+      updateApp: (deviceId) =>
+        readableRequest("inf:devices:update-app", () => invoke("inf:devices:update-app", deviceId)),
       signIns: () => invoke("inf:devices:sign-ins"),
       onSignIns: (listener) => subscribe("inf:devices:sign-ins", listener),
       onSignIn: (listener) => subscribe("inf:devices:sign-in", listener),
@@ -668,7 +679,8 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         readableRequest("inf:projects:tags", () => invoke("inf:projects:tags", change)),
       tagChecks: (read) =>
         read ? invoke("inf:projects:tag-checks", read) : invoke("inf:projects:tag-checks"),
-      tagCheck: (change) => invoke("inf:projects:tag-check", change),
+      tagCheck: (change) =>
+        readableRequest("inf:projects:tag-check", () => invoke("inf:projects:tag-check", change)),
       suggestTags: (request) => invoke("inf:projects:suggest-tags", request),
     },
     quota: {
@@ -904,8 +916,13 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         status: () => invoke("inf:home-update:status"),
         // Bare when not Update now, as every major's home reads it (`READ_ONLY_ASKS`).
         install: (options) =>
-          options ? invoke("inf:home-update:install", options) : invoke("inf:home-update:install"),
-        later: () => invoke("inf:home-update:later"),
+          readableRequest("inf:home-update:install", () =>
+            options
+              ? invoke("inf:home-update:install", options)
+              : invoke("inf:home-update:install"),
+          ),
+        later: () =>
+          readableRequest("inf:home-update:later", () => invoke("inf:home-update:later")),
         check: () => invoke("inf:home-update:check"),
         setChannel: (channel) =>
           readableRequest("inf:home-update:channel", () =>
@@ -1284,7 +1301,10 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
             ? invoke("inf:integrations:sign-in-cancel", only)
             : invoke("inf:integrations:sign-in-cancel"),
         ),
-      signInReturn: (id, address) => invoke("inf:integrations:sign-in-return", { id, address }),
+      signInReturn: (id, address) =>
+        readableRequest("inf:integrations:sign-in-return", () =>
+          invoke("inf:integrations:sign-in-return", { id, address }),
+        ),
       linkInbox: () =>
         readableRequest("inf:integrations:inbox-link", () => invoke("inf:integrations:inbox-link")),
       configure: (id, patch) =>
@@ -1310,8 +1330,12 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
         ),
       remove: (id) =>
         readableRequest("inf:integrations:remove", () => invoke("inf:integrations:remove", id)),
-      check: (id) => invoke("inf:integrations:check", id),
-      secret: (id, slot, value) => invoke("inf:integrations:secret", id, slot, value),
+      check: (id) =>
+        readableRequest("inf:integrations:check", () => invoke("inf:integrations:check", id)),
+      secret: (id, slot, value) =>
+        readableRequest("inf:integrations:secret", () =>
+          invoke("inf:integrations:secret", id, slot, value),
+        ),
       discord: (request) =>
         readableRequest("inf:integrations:discord", () =>
           invoke("inf:integrations:discord", request),

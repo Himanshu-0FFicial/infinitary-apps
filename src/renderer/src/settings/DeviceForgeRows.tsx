@@ -182,6 +182,18 @@ const addKey = (deviceId: string, host: string) => `add:${deviceId}:${host}`;
 /** A row's or chip's sign-in or sign-out its computer has not answered, or why it was not made. */
 type RowPress = { doing: "sign-in" | "sign-out" } | { problem: string; of: "sign-in" | "sign-out" };
 
+/** Each open code sign-in of a computer with its one row, by `own`, that computer's rows. */
+const openSteps = (device: DeviceSignIns, own: readonly DeviceForgeRow[]) =>
+  (device.flows ?? [])
+    .filter((flow) => flow.target === "forge")
+    .map((flow) => ({ flow, row: signInRow(own, flow.providerId, flow.signInKey) }));
+
+/** The presses a step answers for: its row's, and Add account's when it names no account, whichever row draws it. */
+const pressesOf = ({ flow, row }: ReturnType<typeof openSteps>[number]): string[] => [
+  ...(row ? [forgeRowKey(row)] : []),
+  ...(flow.signInKey ? [] : [addKey(flow.deviceId, flow.providerId)]),
+];
+
 /**
  * Why a press was not made, for its row or foot to say. A sign-in's own step
  * says why it failed, so its press adds nothing beside one that runs or that
@@ -211,6 +223,24 @@ export function DeviceForgeRows() {
       setPresses(({ [key]: _, ...others }) => (now ? { ...others, [key]: now } : others)),
     [],
   );
+  // A step that runs was started, so a press whose answer was lost was made after all: its words
+  // go for good, or they would be back once the step has gone.
+  useEffect(() => {
+    const own = deviceForgeRows(devices);
+    const made = devices
+      .flatMap((device) =>
+        openSteps(
+          device,
+          own.filter((row) => row.deviceId === device.deviceId),
+        ),
+      )
+      .filter(({ flow }) => !flow.ended)
+      .flatMap(pressesOf);
+    for (const key of made) {
+      const press = presses[key];
+      if (press && "problem" in press && press.of === "sign-in") say(key, null);
+    }
+  }, [devices, presses, say]);
   const press = useCallback(
     (key: string, doing: "sign-in" | "sign-out", ask: () => Promise<unknown>) => {
       say(key, { doing });
@@ -438,9 +468,7 @@ export function DeviceForgeRows() {
           );
         }
         // Each open sign-in with its one row; one without a row draws at the foot.
-        const drawn = (flows ?? [])
-          .filter((flow) => flow.target === "forge")
-          .map((flow) => ({ flow, row: signInRow(own, flow.providerId, flow.signInKey) }));
+        const drawn = openSteps(device, own);
         const loose = drawn.filter((entry) => !entry.row);
         const formHere = form?.deviceId === device.deviceId ? form : null;
         const formRow = formHere && signInRow(own, formHere.host, formHere.key);
@@ -513,7 +541,7 @@ export function DeviceForgeRows() {
               {...(again ? { onNewCode: again } : {})}
               onClose={() => {
                 // The step was drawn in place of the press's own words: Done puts both away.
-                say(row ? forgeRowKey(row) : addKey(device.deviceId, host), null);
+                for (const key of pressesOf({ flow, row })) say(key, null);
                 return stop(flow);
               }}
             >
@@ -541,9 +569,10 @@ export function DeviceForgeRows() {
               </div>
             )}
             {addable.map(({ host }) => {
+              const key = addKey(device.deviceId, host);
               const words = notMadeWords(
-                presses[addKey(device.deviceId, host)],
-                loose.find((entry) => entry.flow.providerId === host)?.flow,
+                presses[key],
+                drawn.find((entry) => pressesOf(entry).includes(key))?.flow,
                 now,
               );
               return words && <NotMade key={host} deviceId={device.deviceId} words={words} />;

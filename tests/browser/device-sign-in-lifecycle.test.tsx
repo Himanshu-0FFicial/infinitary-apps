@@ -1,3 +1,4 @@
+import { LOST_ANSWER } from "@shared/lostAnswer";
 import {
   type DeviceSignInFlow,
   type DeviceSignIns,
@@ -243,7 +244,7 @@ type GitHubRow = Omit<typeof OCTO | typeof OCTO_WORK, "state"> & {
 
 /** A computer signed in to these GitHub accounts, with its rows drawn and its flows to publish. */
 function gitHubAccounts(signIns: GitHubRow[], extra: Partial<DeviceSignIns> = {}) {
-  const device = (flows: DeviceSignInFlow[]): DeviceSignIns => ({
+  const device = (flows: DeviceSignInFlow[], signedIn = signIns): DeviceSignIns => ({
     ...DEVICE,
     forgeAccounts: true,
     ...extra,
@@ -252,7 +253,7 @@ function gitHubAccounts(signIns: GitHubRow[], extra: Partial<DeviceSignIns> = {}
       providers: [],
       accounts: [],
       quota: null,
-      forges: { signIns, hosts: [{ host: "github.com", name: "GitHub" }] },
+      forges: { signIns: signedIn, hosts: [{ host: "github.com", name: "GitHub" }] },
     },
   });
   const bridge = fakeBridge({
@@ -300,10 +301,11 @@ function gitHubAccounts(signIns: GitHubRow[], extra: Partial<DeviceSignIns> = {}
       bridge.answer("inf:devices:sign-ins", devices);
       bridge.push("inf:devices:sign-ins", devices);
     },
-    /** No sign-in is open there any more. */
-    away: () => {
-      bridge.answer("inf:devices:sign-ins", [device([])]);
-      bridge.push("inf:devices:sign-ins", [device([])]);
+    /** No sign-in is open there any more; `now` is what it is signed in to since, when that changed. */
+    away: (now = signIns) => {
+      const left = [device([], now)];
+      bridge.answer("inf:devices:sign-ins", left);
+      bridge.push("inf:devices:sign-ins", left);
     },
     done: () => {
       root.unmount();
@@ -349,6 +351,15 @@ test("signing one GitHub account in again on a computer names it and draws its c
   }
 });
 
+/** Sign in again on `key`'s row, or without one the group's Add account. */
+const signInButton = async (key?: string) =>
+  key
+    ? button(await accountRow(key), "Sign in again")
+    : ((await shown('[data-device-forge-servers="work"]')).querySelector(
+        "[data-forge-chip]",
+      ) as HTMLElement);
+const timesSaid = (words: string) => (document.body.textContent ?? "").split(words).length - 1;
+
 const NOT_STARTED = "Work computer is out of reach, so no sign-in started.";
 
 // The captain's ask, "almost every action i take has a delay ... many other interactions
@@ -392,9 +403,14 @@ test("a refused new code for an account whose code ran out says why under its ro
 });
 
 // The first mate's computer ends the step with its refusal and throws it too (`startForge`).
-for (const key of [WORK_KEY, undefined])
-  test(`a refusal its step says is said once, and is gone after Done, ${key ? "under its row" : "at the foot"}`, async () => {
-    const at = gitHubAccounts([OCTO, { ...OCTO_WORK, state: "needs_reauth" }]);
+// A new account's step names no account, so it draws under one that needs its sign-in again.
+for (const [where, signIns, key] of [
+  ["under its row", [OCTO, { ...OCTO_WORK, state: "needs_reauth" }], WORK_KEY],
+  ["at the foot", [OCTO, OCTO_WORK], undefined],
+  ["under another account's row", [{ ...OCTO, state: "needs_reauth" }, OCTO_WORK], undefined],
+] as [string, GitHubRow[], string | undefined][])
+  test(`a refusal its step says is said once, and is gone after Done, ${where}`, async () => {
+    const at = gitHubAccounts(signIns);
     at.bridge.answer("inf:forges:sign-in", () => {
       at.code(key, { refused: NOT_STARTED });
       throw refusedAs("inf:forges:sign-in", NOT_STARTED);
@@ -403,24 +419,39 @@ for (const key of [WORK_KEY, undefined])
       at.away();
       return { ok: true };
     });
-    const said = () => (document.body.textContent ?? "").split(NOT_STARTED).length - 1;
     try {
-      const row = await accountRow(WORK_KEY);
-      const place = key
-        ? (blockOf(row) as HTMLElement)
-        : await shown('[data-device-forge-servers="work"]');
-      await userEvent.click(
-        key
-          ? button(row, "Sign in again")
-          : (place.querySelector("[data-forge-chip]") as HTMLElement),
-      );
+      await userEvent.click(await signInButton(key));
       await expect.poll(steps).toHaveLength(1);
       await afterNextFrame();
-      expect(said()).toBe(1);
-      await userEvent.click(button(place, "Done"));
+      expect(timesSaid(NOT_STARTED)).toBe(1);
+      await userEvent.click(button(steps()[0] as HTMLElement, "Done"));
       await expect.poll(steps).toHaveLength(0);
       await afterNextFrame();
-      expect(said()).toBe(0);
+      expect(timesSaid(NOT_STARTED)).toBe(0);
+    } finally {
+      at.done();
+    }
+  });
+
+// The approved plan for instant presses: a change that was made keeps its value with no words.
+for (const key of [WORK_KEY, undefined])
+  test(`a sign-in that started though its answer was lost says nothing once it ends, ${key ? "under its row" : "at the foot"}`, async () => {
+    const lost = "The connection went before the answer came.";
+    const work = { ...OCTO_WORK, state: "needs_reauth" } as const;
+    const at = gitHubAccounts(key ? [OCTO, work] : [OCTO]);
+    at.bridge.answer("inf:forges:sign-in", () => {
+      throw new Error(`Error invoking remote method 'inf:forges:sign-in': ${LOST_ANSWER}: ${lost}`);
+    });
+    try {
+      await userEvent.click(await signInButton(key));
+      await expect.poll(() => timesSaid(lost)).toBe(1);
+      at.code(key);
+      await expect.poll(steps).toHaveLength(1);
+      at.away([OCTO, OCTO_WORK]);
+      await expect.poll(steps).toHaveLength(0);
+      await accountRow(WORK_KEY);
+      await afterNextFrame();
+      expect(timesSaid(lost)).toBe(0);
     } finally {
       at.done();
     }
