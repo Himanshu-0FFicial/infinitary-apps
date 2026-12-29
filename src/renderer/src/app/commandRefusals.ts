@@ -31,7 +31,7 @@ import {
 import { secretsMoveRefusal } from "../settings/secretsMove";
 import { searchableCard } from "./cardSearchRows";
 import { cardStage } from "./cardStage";
-import { callRefusal, mainMessageRefusal } from "./composer";
+import { callRefusal, mainMessageRefusal, otherCallEndRefusal } from "./composer";
 import { shownCardSections } from "./sectionSearchRows";
 import {
   cardFindable,
@@ -97,6 +97,8 @@ export type WindowFacts = {
   dialogOpen: boolean;
   /** A call with the first mate is on or connecting. */
   onCall?: boolean;
+  /** A call is on another device. */
+  callElsewhere?: boolean;
   /** The open picture viewer offers Point at on its picture: the one command a viewer lets through. */
   viewerPointAt?: boolean;
   /** The picture viewer is open over a card, with its picture or recording to save. */
@@ -594,8 +596,10 @@ const REFUSALS: Readonly<
   // which says so while it holds nothing yet.
   "firstmate.reply": () => null,
   // Whether a live voice model is ready is the core's to say; the call says why it could not start.
-  // A call on may always be ended; a new one waits for what holds the message box, as the Call button does.
-  "call.toggle": (s, facts) => (facts.onCall ? null : callRefusal(s)),
+  // A call on may always be ended, one on another device while the first mate's computer is in reach; a new one waits
+  // for what holds the message box, as the Call button does.
+  "call.toggle": (s, facts) =>
+    facts.onCall ? null : facts.callElsewhere ? otherCallEndRefusal(s) : callRefusal(s),
   "call.mute": (s, facts) =>
     facts.onCall ? null : s.callsShown ? m.refuseNoCallIsOn() : m.refuseCallsAreNotInThisBuild(),
   // Only the newest message, for a minute after it was sent, from a window that may change things.

@@ -971,6 +971,8 @@ export function createApi(ipc: BridgeIpc, electron: BridgeElectron): FirstmateAp
       callCard: (callId, cardId) => invoke("inf:call:card", callId, cardId),
       callMoved: (callId, moveId, moved) => invoke("inf:call:moved", callId, moveId, moved),
       callEnd: (callId) => invoke("inf:call:end", callId),
+      callNow: () => invoke("inf:call:now"),
+      onCallNow: (listener) => subscribe("inf:call:now", listener),
       onCall: (listener) => subscribe("inf:call:live", listener),
       sharedCall: () => invoke("inf:call:shared"),
       onSharedCall: (listener) => subscribe("inf:call:shared", listener),
