@@ -97,6 +97,16 @@ function writesDuring(home: ReturnType<typeof setup>, member: BatchChange) {
   };
 }
 
+/** The next combine's git work is cut, as the app closing in the middle of it would leave it. */
+function cutOnce(home: ReturnType<typeof setup>) {
+  let cut = true;
+  home.whileCombining(() => {
+    if (!cut) return;
+    cut = false;
+    throw new Error("git was cut");
+  });
+}
+
 afterEach(() => vi.restoreAllMocks());
 
 describe("a write while an answer to a held batch combines it", () => {
@@ -168,7 +178,9 @@ describe("a write while an answer to a held batch combines it", () => {
 
     const { taskId, branch: own, head: version, body } = PARSER;
     const title = "fix(parser): read every date with a time zone";
-    const written = heard(home.batches.revise(REPO, { taskId, branch: own, head: version, title, body }));
+    const written = heard(
+      home.batches.revise(REPO, { taskId, branch: own, head: version, title, body }),
+    );
     await settle();
     expect(written.done).toBe(true);
     expect(tried.done).toBe(false);
@@ -188,18 +200,19 @@ describe("what goes up after the app closed", () => {
     const home = await held();
     const { head, branch } = home.open();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    home.whileCombining(() => {
-      throw new Error("git was cut");
-    });
+    cutOnce(home);
     await expect(home.batches.answer(REPO, { action: "try-again", head })).rejects.toThrow(
       "git was cut",
     );
     expect(home.open().hold?.head).toBe(head);
     expect(home.record().goesUp).toMatchObject({ join: "retry", head });
 
+    const pushes = home.heard.pushes.length;
     await home.restart();
-    expect(home.open()).toMatchObject({ branch, hold: undefined });
+    expect(home.heard.pushes).toHaveLength(pushes + 1);
+    expect(home.open().branch).toBe(branch);
     expect(home.open().head).not.toBe(head);
+    expect(home.open().hold).toBeUndefined();
     expect(home.record().goesUp).toBeUndefined();
   });
 
@@ -207,9 +220,7 @@ describe("what goes up after the app closed", () => {
     const home = await waitedOnPaused();
     const { head, branch } = home.open();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    home.whileCombining(() => {
-      throw new Error("git was cut");
-    });
+    cutOnce(home);
     await expect(home.batches.answer(REPO, { action: "try-again", head })).rejects.toThrow(
       "git was cut",
     );

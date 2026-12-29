@@ -469,7 +469,8 @@ export async function answerHeldBatch(
   if (afterRetry.open?.hold && approvalRefused(afterRetry).length > 0)
     return retryApprovalEnded(owner, afterRetry, goesUp.retry.label);
   const repo = owner.repo(repoId);
-  if (repo && !afterRetry.open?.hold) owner.note(BATCH_WORDS.retried(repo.name, goesUp.retry.label));
+  if (repo && !afterRetry.open?.hold)
+    owner.note(BATCH_WORDS.retried(repo.name, goesUp.retry.label));
   return undefined;
 }
 
