@@ -62,10 +62,9 @@ async function home(
   const draft = world.vault.customPrepare({
     ...base,
     label: "Team gateway",
-    models: [...base.models, ...more.map((id) => ({ ...base.models[0], id }))].map((model) => ({
-      ...model,
-      ...(cost ? { cost } : {}),
-    })),
+    models: base.models
+      .flatMap((model) => [model, ...more.map((id) => ({ ...model, id }))])
+      .map((model) => ({ ...model, ...(cost ? { cost } : {}) })),
   });
   for (const model of [MODEL, ...more]) await world.vault.customCheck(draft.draftId ?? "", model);
   const account = await world.vault.customSave(draft.draftId ?? "", false);
