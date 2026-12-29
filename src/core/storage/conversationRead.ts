@@ -230,7 +230,7 @@ function roundOf(
       messageFiles: askFiles(row.images_json),
     });
     const reply = replyOf(row.reply);
-    const waits = reply?.interrupted ? { askId: row.ask_id } : {};
+    const waits = reply?.interrupted ? { askId: id } : {};
     const sent = sentPicturesOf({ kind: "ask", id: row.ask_id }, askPictures(row.images_json));
     const files = askFiles(row.images_json).length
       ? withFiles(
