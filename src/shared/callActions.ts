@@ -30,7 +30,7 @@ export const callLines = {
     // The value read after the end holds no call, so only the one before names the device.
     trailOf: ([callId], _result, before) => {
       const { call } = before as CallNow;
-      return call?.callId === callId ? { device: call.device } : null;
+      return call && call.callId === callId ? { device: call.device } : null;
     },
     // i18n-exempt: a catalog action's Activity line without doneSaid stays English (docs/i18n.md, "Saved facts")
     done: (v) => (v.device ? `ended the call on ${String(v.device)}` : "ended the call"),
