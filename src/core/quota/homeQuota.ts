@@ -536,6 +536,7 @@ export function startHomeQuota(options: {
               models: (view?.models ?? [])
                 .filter((model) => model.unpriced)
                 .map((model) => model.name ?? model.id)
+                .slice(0, 3)
                 .join(", "),
             }),
           );

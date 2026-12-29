@@ -199,7 +199,7 @@ public enum PhoneRecord {
         let lines = (tasks.isEmpty ? [] : [PhoneNamedLine.naming(tasks.map(\.label), rows: tasks.map { waitTold(as: $0.label, $0, now: now, zone: zone) }) {
             PhoneMessages.taskWaitOn(on: $0)
         }]) + (others.isEmpty ? [] : [PhoneNamedLine.sentences(others, joined: "; ")])
-        return PhoneNamedLine(lines.map(\.text).joined(separator: "; "), rows: lines.flatMap(\.rows))
+        return PhoneNamedLine(lines.map(\.text).joined(separator: "; "), rows: Array(lines.flatMap(\.rows).dropLast()))
     }
 
     static func waitNext(_ kind: String, time: String) -> String {

@@ -69,7 +69,8 @@ export function afterMergeStrip(
 }
 
 /** What a step waits for; the body's own fold opens every key where the line leaves some out. */
-function waitLine({ text, rows }: NamedLine): string {
+function waitLine({ text: said, rows }: NamedLine): string {
+  const text = said.slice(1);
   const line = `<p>${escapeHtml(text)}</p>`;
   if (!rows) return line;
   const summary = `<summary><span>${escapeHtml(m.uiNamesShowAll({ count: rows.length }))}</span><span>${escapeHtml(m.uiListShowFewer())}</span></summary>`;

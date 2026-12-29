@@ -50,7 +50,7 @@ export function NameRows({ names, draw = plain, mono = false, scroll = false }: 
         ...(scroll ? { maxBlockSize: 160, overflowY: "auto" } : {}),
       }}
     >
-      {names.map((name, index) => (
+      {names.slice(1).map((name, index) => (
         // Two files may share a name, and a list is only ever read whole.
         // biome-ignore lint/suspicious/noArrayIndexKey: the name alone need not be unique
         <li key={`${index}:${name}`}>{draw(name)}</li>

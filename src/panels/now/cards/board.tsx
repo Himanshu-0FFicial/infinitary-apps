@@ -1294,7 +1294,7 @@ export default function TaskBoardCard({
         {asking && (
           <div className="fm-board-confirm" data-board-confirm={asking.op}>
             <div className="fm-board-confirm-text" data-board-confirm-text="">
-              <NamedLines lines={asking.lines} scroll onOpened={showAsked} />
+              <NamedLines lines={asking.lines.slice(0, 1)} scroll />
             </div>
             <div className="fm-board-confirm-acts">
               <span data-board-confirm-act="cancel">

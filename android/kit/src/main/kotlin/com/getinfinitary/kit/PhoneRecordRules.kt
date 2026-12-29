@@ -230,7 +230,7 @@ object PhoneRecord {
             },
             others.takeIf { it.isNotEmpty() }?.let { PhoneNamedLine.sentences(it.map { wait -> waitText(wait, now, zone) }, "; ") },
         )
-        return PhoneNamedLine(lines.joinToString("; ") { it.text }, lines.flatMap { it.rows })
+        return PhoneNamedLine(lines.joinToString("; ") { it.text }, lines.flatMap { it.rows }.dropLast(1))
     }
 
     internal fun waitNext(kind: String, time: String): String = when (kind) {

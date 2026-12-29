@@ -185,7 +185,7 @@ function waitsLine(
         ]
       : []),
   ];
-  const rows = lines.flatMap((line) => line.rows ?? []);
+  const rows = waits.map((wait) => taskWaitText(wait, now));
   return {
     text: lines.map((line) => line.text).join(WAITS_JOIN),
     ...(rows.length > 0 ? { rows } : {}),

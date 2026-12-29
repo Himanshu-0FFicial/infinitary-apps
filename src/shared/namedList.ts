@@ -18,8 +18,8 @@ export function namesLeftOut(names: readonly string[]): number {
 /** The names as a sentence says them: `a, b and c`, or `a, b, c and 32 more`. */
 export function fewNames(names: readonly string[]): string {
   const more = namesLeftOut(names);
-  if (more === 0) return formatList(names);
-  return formatList([...names.slice(0, NAMES_IN_SENTENCE), m.uiNamesMore({ count: more })]);
+  if (more === 0) return names.join(", ");
+  return formatList([...names.slice(0, NAMES_IN_SENTENCE), m.uiNamesMore({ count: more === 1 ? 2 : more })]);
 }
 
 /** One sentence of a view and, only when it leaves names out, every name it stands for. */
