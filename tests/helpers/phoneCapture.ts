@@ -196,6 +196,7 @@ export function phoneCapture(core: Core, cardRequests: { channel: string; args: 
           allowSimulatorMicrophone();
           return add("capture-long", "Read a long card", LONG);
         case "POST lab-long-asks":
+          allowSimulatorMicrophone();
           return add("capture-long", "Read a long card", EARLY + LONG);
         case "POST lab-first":
           allowSimulatorMicrophone();
