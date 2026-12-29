@@ -33,8 +33,8 @@ extension PhoneJourney {
         showCard(title); waitForShownBodyRevealed()
         app.scrollViews["card-scroll"].swipeUp(); app.scrollViews["card-scroll"].swipeUp()
         let line = app.webViews.staticTexts["Line 1 of the long card"].firstMatch
-        XCTAssertFalse(line.isHittable, "The card is not read partway down: \(app.debugDescription)")
-        labLines.append("  line 1 in view: \(line.isHittable)")
+        XCTAssertLessThan(line.frame.maxY, 0, "The card is not read partway down: \(app.debugDescription)")
+        labLines.append("  line 1 at \(line.frame)")
         picture("lab-long-read")
         labStep("It is revised, and the new version asks as it loads")
         _ = try await home("lab-long-asks")
