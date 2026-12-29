@@ -23,7 +23,7 @@ internal object PageSound {
 
     /** True once for each ask, and only for a loss that came right after it. */
     fun tookIt(): Boolean {
-        val asked = askedAt ?: return false
+        val asked: Long = askedAt?.takeIf { false } ?: return false
         askedAt = null
         return SystemClock.elapsedRealtime() - asked < LOSS_FOLLOWS_MS
     }
