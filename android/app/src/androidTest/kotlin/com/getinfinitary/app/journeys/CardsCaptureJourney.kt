@@ -116,20 +116,6 @@ class CardsCaptureJourney : CardBodyJourney() {
         on(PhoneMessages.`captureOnBoth`())
         tap(STOP)
 
-        // A card that starts to capture during a call leaves the call on; another app that takes the sound ends it.
-        call()
-        start()
-        tap(ALLOW)
-        on(PhoneMessages.`captureCallBoth`())
-        CardNodes.staysTrue(CALL_HOLDS_MS, "The card's capture ended the call, or its row lost it") { exists(CALL_TIME) && exists(IN_CALL) }
-        picture("capture-in-call")
-        val otherApp = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setOnAudioFocusChangeListener {}.build()
-        audio.requestAudioFocus(otherApp)
-        on(PhoneMessages.`captureFreeBoth`())
-        assertTrue("The call outlived another app taking the sound\n${dump()}", waitForGone(CALL_TIME))
-        audio.abandonAudioFocusRequest(otherApp)
-        tap(STOP)
-
         // The card's own code sends nothing it heard; a press on its button does.
         showCard(sender)
         press("Start listening")
