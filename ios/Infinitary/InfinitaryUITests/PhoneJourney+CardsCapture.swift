@@ -16,7 +16,118 @@ extension PhoneJourney {
     /// revised card each end it, and nothing but a press starts it again; a call takes the microphone and leaves the camera;
     /// what a card heard leaves only from a press, and words typed on the keyboard or pasted are one; and a card's own Play plays;
     /// and a card that asks as it loads, beside the shown one or in front, draws its row.
-    func testCaptureJourney() async throws {
+    func testCardCapture() async throws {
+        labLines = []
+        addTeardownBlock { @MainActor [self] in
+            let kept = XCTAttachment(string: labLines.joined(separator: "\n"))
+            kept.name = "transcript"; kept.lifetime = .keepAlways; add(kept)
+        }
+        labStep("The project's own capture journey, each look as it checks the row")
+        try await captureJourney()
+        try await captureEndings()
+    }
+
+    private func labNotify(_ name: String) {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)
+    }
+
+    private func labAwayAndBack() {
+        XCUIDevice.shared.press(.home)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in self.app.state != .runningForeground }, object: nil, timeout: 10), .completed)
+        app.activate()
+    }
+
+    private func labPlace(_ when: String) {
+        let words = app.staticTexts.matching(identifier: "capture-words").firstMatch, head = app.staticTexts["card-head-count"]
+        labLines.append("  \(when): row's words at \(words.exists ? "\(words.frame), pressable \(words.isHittable)" : "none"); top bar \(head.exists ? "aside" : "shown"); small sign \(app.descendants(matching: .any).matching(identifier: "capture-chip").firstMatch.exists ? "shown" : "not shown")")
+    }
+
+    private func labSign(_ name: String) async throws {
+        captureAgain()
+        app.scrollViews["card-scroll"].swipeUp()
+        let chip = app.descendants(matching: .any).matching(identifier: "capture-chip").firstMatch
+        let small = chip.waitForPresence(timeout: 5)
+        labPlace("scrolled"); labLook()
+        if small {
+            try await appearances(name, showing: chip)
+            labLines.append("  the small sign says: \(chip.label)")
+            tapOnPhone(app.buttons["capture-chip-stop"])
+        } else {
+            let words = app.staticTexts.matching(identifier: "capture-words").firstMatch
+            XCTAssertTrue(words.isHittable, "Neither the row nor the small sign shows: \(app.debugDescription)")
+            try await appearances(name, showing: app.buttons["capture-stop-button"])
+            tapOnPhone(app.buttons["capture-stop-button"])
+        }
+        captureIsOver()
+    }
+
+    private func captureEndings() async throws {
+        let game = "Play the face and hum game", player = "Watch the clip"
+        showCard(game)
+        labStep("The top bar returns over a scrolled card while it captures")
+        captureAgain(); labPlace("on")
+        app.scrollViews["card-scroll"].swipeUp(); labPlace("scrolled")
+        app.scrollViews["card-scroll"].swipeDown(); labPlace("scrolled back")
+        chromeBackOnPhone(in: app)
+        captureOn("Camera and microphone on"); labPlace("the bar is back")
+        picture("lab-bar-back")
+        tapOnPhone(app.buttons["capture-stop-button"]); captureIsOver()
+
+        labStep("Another card")
+        captureAgain()
+        showCard(player)
+        captureIsOver(told: false)
+        showCard(game); captureIsOver()
+
+        labStep("Leave the app while the devices are opening")
+        captureStart()
+        tapOnPhone(app.buttons["capture-allow"])
+        labAwayAndBack()
+        captureIsOver(told: false)
+        try await staysTrue(4, "Something came on by itself") { !self.app.buttons["capture-stop-button"].exists }
+
+        labStep("The system's phone call notice (stood in)")
+        captureAgain(); labNotify("lab.call"); captureIsOver()
+        try await staysTrue(3, "Something came on by itself") { !self.app.buttons["capture-stop-button"].exists }
+
+        labStep("The device's lock notice (stood in), then back")
+        captureAgain(); labNotify("lab.lock"); captureIsOver()
+        labAwayAndBack()
+        try await staysTrue(3, "Something came on by itself") { !self.app.buttons["capture-stop-button"].exists }
+
+        labStep("The card asks for the microphone during a call")
+        chromeBackOnPhone(in: app)
+        tapOnPhone(app.buttons["call-start"])
+        XCTAssertTrue(app.buttons["call-end"].waitForPresence(timeout: 20), app.debugDescription)
+        captureStart()
+        tapOnPhone(app.buttons["capture-allow"])
+        captureOn("Camera on. Microphone off: your call has it")
+        chromeBackOnPhone(in: app)
+        tapOnPhone(app.buttons["call-end"])
+        captureOn("Camera on. Microphone off")
+        tapOnPhone(app.buttons["capture-stop-button"]); captureIsOver()
+
+        labStep("The row scrolled away, light and dark")
+        try await labSign("lab-sign")
+
+        labStep("The largest text size, light and dark")
+        try await relaunch(englishPhone + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        showCard(game)
+        try await labSign("lab-sign-largest")
+        try await relaunch(englishPhone)
+
+        labStep("Put the card aside during a capture")
+        showCard(game)
+        captureAgain()
+        chromeBackOnPhone(in: app)
+        tapOnPhone(app.buttons["put-aside-card"])
+        captureIsOver(told: false)
+        XCTAssertTrue(cardHeading(game).waitForAbsence(timeout: 15), app.debugDescription)
+        labLook("after it was put aside")
+        labStep("The walk ended")
+    }
+
+    private func captureJourney() async throws {
         app.resetAuthorizationStatus(for: .camera)
         app.resetAuthorizationStatus(for: .microphone)
         app.launchEnvironment["INFINITARY_TEST_CAPTURE_DEVICES"] = "1"
@@ -112,7 +223,7 @@ extension PhoneJourney {
         showCard(try XCTUnwrap(cards["sender"] as? String))
         capturePress("Start listening")
         tapOnPhone(app.buttons["capture-allow"])
-        captureSays("alone refused")
+        captureSays("alone refused"); labLook()
         var calls = try await home("capture-cards", method: "GET")["calls"] as? [Any]
         XCTAssertEqual(calls?.count, 0, "What the card heard left with no press")
         // A tap stands for five seconds, so words typed after them are kept only as presses of their own.
@@ -137,11 +248,11 @@ extension PhoneJourney {
         tapOnPhone(app.buttons["capture-stop-button"])
 
         showCard(try XCTUnwrap(cards["player"] as? String))
-        captureSays("sound before a press: held")
+        captureSays("sound before a press: held"); labLook()
         captureSays("sound in a frame it makes: held")
         capturePress("Play the clip")
         captureSays("sound: running")
-        captureSays("video: playing")
+        captureSays("video: playing"); labLook()
 
         // A card that asks as it loads: loaded beside the newest card, it draws its row as it comes to the front, and again
         // once revised there.
@@ -174,7 +285,7 @@ extension PhoneJourney {
 
     // MARK: the live walk, on this temporary branch alone
 
-    func testCardCapture() async throws {
+    func labFirstHalf() async throws {
         labLines = []
         addTeardownBlock { @MainActor [self] in
             let kept = XCTAttachment(string: labLines.joined(separator: "\n"))
@@ -428,11 +539,13 @@ extension PhoneJourney {
         // Drawn under the card's head, the words still read as present.
         XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in said.isHittable }, object: nil, timeout: 10), .completed,
                        "The row's words are out of sight: \(app.debugDescription)")
+        labLook("on")
     }
 
     private func captureIsOver(told: Bool = true) {
         XCTAssertTrue(app.buttons["capture-stop-button"].waitForAbsence(timeout: 10), "The row still says it is on: \(app.debugDescription)")
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "capture-chip").firstMatch.exists, app.debugDescription)
         if told { captureSays("video ended") }
+        labLook("over")
     }
 }

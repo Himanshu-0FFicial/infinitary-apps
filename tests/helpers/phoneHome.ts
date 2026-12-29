@@ -729,6 +729,13 @@ export async function startPhoneHome(
     try {
       let result: unknown;
       switch (`${request.method} ${command}`) {
+        case "POST lab-adb": {
+          const parts: Buffer[] = [];
+          for await (const chunk of request) parts.push(Buffer.from(chunk));
+          const { words } = JSON.parse(Buffer.concat(parts).toString()) as { words: string[] };
+          result = { said: (await import("node:child_process")).execFileSync("adb", words, { encoding: "utf8" }) };
+          break;
+        }
         // What the live walk on the emulator keeps: a picture or its transcript.
         case "POST lab-keep": {
           const parts: Buffer[] = [];

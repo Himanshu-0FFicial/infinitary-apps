@@ -47,7 +47,9 @@ class CardsCaptureJourney : CardBodyJourney() {
     // The live walk, on this temporary branch alone.
     @Test fun liveWalk() {
         try {
-            walk()
+            step("The project's own capture journey, each look as it checks the row")
+            cardUsesTheCameraAndMicrophone()
+            endings()
         } finally {
             keep("transcript.txt", lines.joinToString("\n").toByteArray())
         }
@@ -390,18 +392,18 @@ class CardsCaptureJourney : CardBodyJourney() {
         showCard(sender)
         press("Start listening")
         tap(ALLOW)
-        says("alone refused")
+        says("alone refused"); look()
         assertEquals("What the card heard left with no press", 0, calls())
         typeOnTheKeyboard()
         CardNodes.toTop(device)
         tap(STOP)
 
         showCard(player)
-        says("sound before a press: held")
+        says("sound before a press: held"); look()
         says("sound in a frame it makes: held")
         press("Play the clip")
         says("sound: running")
-        says("video: playing")
+        says("video: playing"); look()
 
         // A card that asks as it loads, next to the newest card: it draws its row as it comes to the front, and again once
         // revised there.
@@ -487,16 +489,130 @@ class CardsCaptureJourney : CardBodyJourney() {
         on(PhoneMessages.`captureOnBoth`())
     }
 
-    private fun on(words: String) = requireVisible(By.res("capture-words").text(words), "the row saying $words", 20_000)
+    private fun on(words: String) = requireVisible(By.res("capture-words").text(words), "the row saying $words", 20_000).also { look("on") }
+
+    private fun devices() = device.executeShellCommand("dumpsys media.camera").let { all ->
+        "  phone's camera: ${if (Regex("Active Camera Clients:\\s*\\[\\s*]").containsMatchIn(all)) "closed" else "open"}"
+    }
+
+    private fun adb(vararg words: String) = home("lab-adb", body = JSONObject().put("words", org.json.JSONArray(words.toList())).toString())
+
+    private fun quiet() = CardNodes.staysTrue(3_000, "Something came on by itself") { !exists(STOP) }
+
+    private fun sign(name: String) {
+        showCard(GAME)
+        again()
+        val (across, tall) = device.displayWidth / 2 to device.displayHeight
+        device.swipe(across, tall * 3 / 4, across, tall / 4, 30)
+        requireVisible(By.res("capture-chip"), "the chip while the row is out of sight")
+        look("scrolled")
+        lines += "  the small sign: ${device.findObject(By.res("capture-chip"))?.let { it.contentDescription ?: it.text }}; its button: ${device.findObject(By.res("capture-chip-stop"))?.contentDescription}"
+        lines += devices()
+        shot(name)
+        tap(By.res("capture-chip-stop"))
+        over()
+        lines += devices()
+        CardNodes.toTop(device)
+    }
+
+    private fun endings() {
+        showCard(GAME)
+        step("The top bar returns over a scrolled card while it captures")
+        again()
+        val (across, tall) = device.displayWidth / 2 to device.displayHeight
+        device.swipe(across, tall * 3 / 4, across, tall / 4, 30)
+        requireVisible(By.res("capture-chip"), "the chip while the row is out of sight")
+        CardNodes.toTop(device)
+        chromeBack()
+        val words = on(PhoneMessages.`captureOnBoth`()).visibleBounds
+        lines += "  the bar is back: the row's words at $words"
+        shot("bar-back")
+        tap(STOP); over()
+
+        step("Another card")
+        again()
+        showCard("Watch the clip")
+        over(told = false)
+        showCard(GAME)
+        over()
+
+        step("The phone locks during a capture")
+        again()
+        lines += devices()
+        device.sleep()
+        CardNodes.waitUntil(10_000) { "closed" in devices() }
+        lines += "  asleep; ${devices().trim()}"
+        assertTrue("The lock left the camera on", "closed" in devices())
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+        bringBack()
+        over(); quiet()
+
+        step("A phone call rings during a capture, the emulator's own")
+        again()
+        adb("emu", "gsm", "call", "5550123")
+        CardNodes.waitUntil(20_000) { "closed" in devices() }
+        lines += "  ringing; ${devices().trim()}"
+        assertTrue("The ringing call left the camera on", "closed" in devices())
+        adb("emu", "gsm", "cancel", "5550123")
+        bringBack()
+        over(); quiet()
+
+        step("Leave the app while the devices are opening")
+        start()
+        tap(ALLOW)
+        device.pressHome()
+        waitForStop()
+        CardNodes.waitUntil(10_000) { "closed" in devices() }
+        lines += "  away; ${devices().trim()}"
+        bringBack()
+        over(told = false); quiet()
+
+        step("The card asks for the microphone during a call")
+        chromeBack()
+        tap(By.res("call-start"))
+        requireVisible(By.res("call-end"), "the call", 20_000)
+        start()
+        tap(ALLOW)
+        on(PhoneMessages.`captureCallBoth`())
+        chromeBack()
+        tap(By.res("call-end"))
+        on(PhoneMessages.`captureFreeBoth`())
+        tap(STOP); over()
+
+        step("The row scrolled away, light")
+        sign("sign-light")
+        step("The row scrolled away, dark")
+        device.executeShellCommand("cmd uimode night yes")
+        reach(); sign("sign-dark")
+        device.executeShellCommand("cmd uimode night no")
+        step("The largest text size")
+        device.executeShellCommand("settings put system font_scale 2.0")
+        try { reach(); sign("sign-largest") } finally { device.executeShellCommand("settings put system font_scale 1.0") }
+
+        step("Put the card aside during a capture")
+        reach()
+        showCard(GAME)
+        again()
+        chromeBack()
+        tap(By.res("card-aside"))
+        over(told = false)
+        assertTrue("The card stayed", waitForGone(By.res("card-title").text(GAME), 15_000))
+        look("after it was put aside")
+        lines += devices()
+        step("The walk ended")
+    }
 
     private fun over(told: Boolean = true) {
         assertTrue("The row still says it is on\n${dump()}", waitForGone(STOP))
         requireAbsent(By.res("capture-chip"), "The chip outlived the capture")
         if (told) says("video ended")
+        look("over")
     }
 
     private companion object {
         const val REFUSED_FIVE = "five asks: NotAllowedError NotAllowedError NotAllowedError NotAllowedError NotAllowedError"
+        const val GAME = "Play the face and hum game"
         val ALLOW = By.res("capture-allow")
         val NOT_NOW = By.res("capture-not-now")
         val STOP = By.res("capture-stop-button")

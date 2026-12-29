@@ -3,6 +3,7 @@
 #import <UIKit/UIKit.h>
 #import <WebKit/WebKit.h>
 #import <notify.h>
+#import <AVFAudio/AVFAudio.h>
 static void labSay(NSString *line) {
   NSString *path = @"/tmp/infinitary-capture-lab.txt";
   NSString *kept = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
@@ -25,5 +26,13 @@ __attribute__((constructor)) static void labStart(void) {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes)
       if ([scene isKindOfClass:UIWindowScene.class])
         for (UIWindow *window in ((UIWindowScene *)scene).windows) labWalk(window);
+  });
+  int call, lock;
+  notify_register_dispatch("lab.call", &call, dispatch_get_main_queue(), ^(int each) {
+    [NSNotificationCenter.defaultCenter postNotificationName:AVAudioSessionInterruptionNotification object:AVAudioSession.sharedInstance
+                                                    userInfo:@{AVAudioSessionInterruptionTypeKey: @(AVAudioSessionInterruptionTypeBegan)}];
+  });
+  notify_register_dispatch("lab.lock", &lock, dispatch_get_main_queue(), ^(int each) {
+    [NSNotificationCenter.defaultCenter postNotificationName:UIApplicationProtectedDataWillBecomeUnavailable object:UIApplication.sharedApplication];
   });
 }
