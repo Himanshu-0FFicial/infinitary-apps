@@ -681,7 +681,9 @@ import Testing
         home.drafts.clearBroughtOver("card-1")
         #expect(home.drafts.broughtOver["card-1"] == nil)
         let none = PhoneJSON.object(["name": .string("harbour"), "values": .array([]), "changed": .bool(false)])
-        #expect(home.drafts.answers["card-1"] == .array([none, pilot]))
+        // A draft's questions reach the body by name, in no set order.
+        let left = home.drafts.answers["card-1"]?.list ?? []
+        #expect(left.count == 2 && left.contains(none) && left.contains(pilot))
         await home.pause()
         #expect(home.sent.map { $0.change["answers"] } == [.array([none])])
         #expect(home.drafts.broughtOver["card-1"] == nil)
