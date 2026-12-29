@@ -97,14 +97,18 @@ function writesDuring(home: ReturnType<typeof setup>, member: BatchChange) {
   };
 }
 
-/** The next combine's git work is cut, as the app closing in the middle of it would leave it. */
-function cutOnce(home: ReturnType<typeof setup>) {
+/**
+ * Every combine's git work is cut until the returned call mends it, as an app that closed in the
+ * middle of each would leave it: a pass the press did not ask for may combine first.
+ */
+function cutUntilRestart(home: ReturnType<typeof setup>) {
   let cut = true;
   home.whileCombining(() => {
-    if (!cut) return;
-    cut = false;
-    throw new Error("git was cut");
+    if (cut) throw new Error("git was cut");
   });
+  return () => {
+    cut = false;
+  };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -200,7 +204,7 @@ describe("what goes up after the app closed", () => {
     const home = await held();
     const { head, branch } = home.open();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    cutOnce(home);
+    const mend = cutUntilRestart(home);
     await expect(home.batches.answer(REPO, { action: "try-again", head })).rejects.toThrow(
       "git was cut",
     );
@@ -208,6 +212,7 @@ describe("what goes up after the app closed", () => {
     expect(home.record().goesUp).toMatchObject({ join: "retry", head });
 
     const pushes = home.heard.pushes.length;
+    mend();
     await home.restart();
     expect(home.heard.pushes).toHaveLength(pushes + 1);
     expect(home.open().branch).toBe(branch);
@@ -220,12 +225,13 @@ describe("what goes up after the app closed", () => {
     const home = await waitedOnPaused();
     const { head, branch } = home.open();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    cutOnce(home);
+    const mend = cutUntilRestart(home);
     await expect(home.batches.answer(REPO, { action: "try-again", head })).rejects.toThrow(
       "git was cut",
     );
     expect(home.record().open).toBeUndefined();
 
+    mend();
     await home.restart();
     expect(home.open().branch).not.toBe(branch);
     expect(home.members()).toEqual([PARSER.taskId]);
