@@ -431,7 +431,6 @@ describe("a new card that asks what an ended one asked", () => {
     let last: (typeof steps)[number][][] = [[]];
     let cases = 0;
     let carried = 0;
-    let twoLeft = 0;
     for (let length = 1; length <= 5; length += 1) {
       last = last.flatMap((before) => steps.map((step) => [...before, step]));
       for (const order of last) {
@@ -443,11 +442,10 @@ describe("a new card that asks what an ended one asked", () => {
         const isUnsent = (one: Asked) =>
           one.state === "ended" && one.day !== undefined && one.day !== one.moved;
         const ask = () => {
-          const left = asked.filter(isUnsent);
-          twoLeft += left.length > 1 ? 1 : 0;
+          // One at most: each new card takes the pick along. Two that both hold one are the check above.
+          const from = asked.find(isUnsent);
           const next: Asked = { id: cardOf(asked.length).id, state: "open" };
-          const [from] = left;
-          if (from && left.length === 1) {
+          if (from) {
             next.day = from.day;
             next.brought = true;
             from.moved = from.day;
@@ -506,7 +504,6 @@ describe("a new card that asks what an ended one asked", () => {
     }
     expect(cases).toBe(7 + 7 ** 2 + 7 ** 3 + 7 ** 4 + 7 ** 5);
     expect(carried).toBeGreaterThan(0);
-    expect(twoLeft).toBeGreaterThan(0);
     expectOnlyDraftsHoldIt(db);
   });
 });

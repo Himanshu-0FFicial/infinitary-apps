@@ -199,7 +199,12 @@ describe("a question its crewmate asks again after withdrawing the card", () => 
       const second = await h.ask("second", radio("day", DAYS));
       const { cards } = h.supervisor;
       expect(h.cardDrafts.of(second.id).broughtOver).toEqual(picked ? ["day"] : undefined);
-      const { lifecycleId: _life, offerId: _offer, ...up } = cards.get(second.id) ?? {};
+      const {
+        lifecycleId: _life,
+        offerId: _offer,
+        createdAt: _at,
+        ...up
+      } = cards.get(second.id) ?? {};
       return JSON.stringify({
         closed,
         answer: second.answer,
