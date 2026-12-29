@@ -54,8 +54,9 @@ import { pressWindowKey } from "./windowKeys";
 const [NORTH, SOUTH] = HARBOURS;
 const [TIDE_TABLE, DEPTH_CHART] = EXTRAS;
 
+/** One option by its words; the extras' Default is named with its pill. */
 const option = (page: Page, card: AskedCard, role: "radio" | "checkbox", name: string) =>
-  cardBody(page, card.title).getByRole(role, { name, exact: true });
+  cardBody(page, card.title).getByRole(role, { name });
 
 const picked = (page: Page, card: AskedCard) =>
   cardBody(page, card.title)
