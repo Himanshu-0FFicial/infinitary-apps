@@ -124,6 +124,7 @@ function windowRound(id: string, at: number, r: ShownRound): ReadRound {
     kind: "message",
     you: r.you,
     reply: r.reply ?? null,
+    ...(r.askId ? { askId: r.askId } : {}),
     ...(r.sending ? { sending: true as const } : {}),
     ...(r.takenBack ? { takenBack: true as const } : {}),
     ...(r.through ? { through: r.through } : {}),
@@ -144,7 +145,8 @@ function fallbackRounds(turn: ShownTurn | null): ReadRound[] {
 /**
  * The rounds read, newest first, as the window now knows them: the messages
  * sent since the read before them, one taken back since marked so, and one
- * with a Try again on its way drawn as sending.
+ * with a Try again on its way drawn as sending. A message set aside that an
+ * older home's page does not name takes its name from the last turn.
  */
 function currentRounds(
   loaded: Loaded,
@@ -167,9 +169,14 @@ function currentRounds(
   const again = new Map(
     held.flatMap((said) => (said.askId && !waitsAgain(said) ? [[said.askId, said.reply]] : [])),
   );
-  const rounds = foldPage(loaded.rounds, tries).map((round) => {
-    if (!("reply" in round) || !waitsAgain(round)) return round;
-    const reply = again.get(round.id);
+  const named = loaded.rounds.map((round) => {
+    if (!("reply" in round) || round.askId || !waitsAgain(round)) return round;
+    const askId = held.find(({ sentAt }) => sentAt === round.at)?.askId;
+    return askId ? { ...round, askId } : round;
+  });
+  const rounds = foldPage(named, tries).map((round) => {
+    if (!("reply" in round) || !round.askId || !waitsAgain(round)) return round;
+    const reply = again.get(round.askId);
     return reply === undefined ? round : { ...round, reply };
   });
   if (since.length === 0 && takenBack.size === 0) return rounds;
@@ -401,7 +408,9 @@ function TurnView({
   const line = live ? turnLine(live) : null;
   // A request the captain took back says nothing beside one that stands.
   const said = takenBack ? parts : standing;
-  const replies = said.flatMap((part) => (part.reply ? [{ id: part.id, reply: part.reply }] : []));
+  const replies = said.flatMap((part) =>
+    part.reply ? [{ id: part.id, askId: part.askId, reply: part.reply }] : [],
+  );
   const busy = live ? live.turn.working : working;
   return (
     <>
@@ -416,12 +425,12 @@ function TurnView({
           files={parts.findLast((part) => part.files)?.files}
         />
       )}
-      {replies.map(({ id, reply }, index) => (
+      {replies.map(({ id, askId, reply }, index) => (
         <Mate
           key={id}
           words={replyText(reply, reply.words ?? reply.text)}
           problem={reply.problem === true}
-          tryAgain={reply.interrupted && !takenBack ? id : undefined}
+          tryAgain={reply.interrupted && !takenBack ? askId : undefined}
           working={(busy || working) && index === replies.length - 1}
         />
       ))}
@@ -465,7 +474,7 @@ function RoundView({
           <Mate
             words={replyText(reply, reply.words ?? reply.text)}
             problem={reply.problem === true}
-            tryAgain={reply.interrupted && !round.takenBack ? round.id : undefined}
+            tryAgain={reply.interrupted && !round.takenBack ? round.askId : undefined}
             working={working}
           />
         ) : working ? (
@@ -506,7 +515,7 @@ function RoundView({
         <Mate
           words={replyText(reply, reply.words ?? reply.text)}
           problem={reply.problem === true}
-          tryAgain={reply.interrupted ? round.id : undefined}
+          tryAgain={reply.interrupted ? round.askId : undefined}
           working={working}
         />
       ) : working ? (
