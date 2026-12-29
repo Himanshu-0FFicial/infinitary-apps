@@ -522,6 +522,11 @@
       "why": "draws the chip over other apps"
     },
     {
+      "from": "call",
+      "to": "plugins",
+      "why": "follows which call is on, on any device, again each time the connection comes back"
+    },
+    {
       "from": "plugins",
       "to": "panels",
       "why": "draws the app's own panels in frames"
@@ -737,13 +742,13 @@
         {
           "from": "connecting",
           "to": "idle",
-          "why": "the person hangs up, it cannot start, or the overlay holding it hides",
+          "why": "the person hangs up here or on another device, it cannot start, or the overlay holding it hides",
           "by": "call"
         },
         {
           "from": "live",
           "to": "idle",
-          "why": "the person hangs up, the call drops, or the overlay holding it hides",
+          "why": "the person hangs up here or on another device, the call drops, or the overlay holding it hides",
           "by": "call"
         }
       ]
