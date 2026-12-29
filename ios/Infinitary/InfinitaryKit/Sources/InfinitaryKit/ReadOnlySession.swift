@@ -181,6 +181,10 @@ import Observation
     /// each time it is in reach, of a computer whose welcome lists `calls-offered`, and false until one says so.
     public private(set) var homeOffersCalls = false
     @ObservationIgnored private var homeSaysCalls = false
+    /// The home tells every device which call is on (`call-on-another-device`).
+    @ObservationIgnored private var homeSaysCallNow = false
+    /// The pushes of that call heard so far: an answer that left before one is older than it, and is dropped.
+    @ObservationIgnored private var callNowPushes = 0
     /// The home keeps where a call's voice plays in its trace (`call-output`).
     @ObservationIgnored var homeTakesCallOutput = false
     /// Whether the message box offers a call now.
@@ -459,6 +463,7 @@ import Observation
         var work = false
         var busy: Bool?
         var computers: [PhoneComputerPresence]?
+        var callNow: PhoneCallNow?
         /// The replayed pushes panels hear, handed to them in one call once the replay is read.
         var panelPushes: [PhonePanelPush] = []
     }
@@ -536,6 +541,12 @@ import Observation
         homeOffersCalls = answer.shown
     }
 
+    private func readCallNow() async throws {
+        let heard = callNowPushes
+        guard let now = PhoneCallNow.read(try await request(.callNow, as: PhoneJSON.self)), heard == callNowPushes else { return }
+        call.heardNow(now)
+    }
+
     /// A connection that ends while the computer is about to restart is the restart; one that comes back ends it, and
     /// the update is read again, so what the phone says next is what the computer answers.
     private func noteHomeContact(was: String) {
@@ -547,6 +558,7 @@ import Observation
             if homeUpdates { Task { [weak self] in try? await self?.readHomeUpdate() } }
             if homeWorksOutOwnThemes { Task { [weak self] in try? await self?.readOwnThemes() } }
             if homeSaysCalls { Task { [weak self] in try? await self?.readCallsOffered() } }
+            if homeSaysCallNow { Task { [weak self] in try? await self?.readCallNow() } }
             if homeSharesCards || homeCountsLinkInput { Task { [weak self] in await self?.readCardLinks() } }
             return
         }
@@ -635,7 +647,7 @@ import Observation
     private func clearContent() {
         computers = []
         held = nil; boardAwaitsRead = false; _ = moving.drain()
-        asks.clear()
+        asks.clear(); call.heardNow(nil)
         syncedCards = []; activity = []; syncedBoard = nil; syncedTurn = nil; notice = nil; firstmateBusy = false; firstmateObserved = false; firstmateFolding = false
         syncedThreads = [:]; pastCards = []; showCardID = nil; raisedCardID = nil; threadRevisions = [:]; seenCards = []
         stripPage = nil; stripReadAt = nil; stripFocus = nil; conversationReadable = true
@@ -701,6 +713,7 @@ import Observation
         if fold.work { workRevision += 1 }
         if let busy = fold.busy { firstmateBusy = busy; firstmateObserved = true }
         if let computers = fold.computers { self.computers = computers }
+        if let now = fold.callNow { call.heardNow(now) }
         if !fold.panelPushes.isEmpty { onPanelPush?(fold.panelPushes) }
     }
 
@@ -1257,6 +1270,8 @@ import Observation
             homeSaysCalls = homeChanges.contains(PhoneContract.callsOffered)
             homeTakesCallOutput = homeChanges.contains(PhoneContract.callOutput)
             if !homeSaysCalls { homeOffersCalls = false }
+            homeSaysCallNow = homeChanges.contains(PhoneContract.callElsewhere)
+            if !homeSaysCallNow { call.heardNow(nil) }
             homeGroupsCrew = homeChanges.contains(PhoneContract.crewGrouping)
             homePreviewsRule = homeChanges.contains(PhoneContract.automationPreviewRule)
             homeSharesLists = homeChanges.contains(PhoneContract.communityLists)
@@ -1333,6 +1348,11 @@ import Observation
             if frame["channel"] as? String == "inf:computers:presence", frame["payload"] != nil, sceneObservations {
                 if holding { held?.computers = try decoded.computers() } else { computers = try decoded.computers() }
                 supersede(PhoneRequest.computers.rawValue)
+            }
+            if homeSaysCallNow, frame["channel"] as? String == PhoneRequest.callNow.rawValue, let payload = frame["payload"],
+               let now = (try? PhoneJSON.read(payload)).flatMap(PhoneCallNow.read) {
+                callNowPushes += 1
+                if holding { held?.callNow = now } else { call.heardNow(now) }
             }
             // The computer numbers its card link pushes like any other change (`src/core/cardLinks/homeCardLinks.ts`).
             if let channel = frame["channel"] as? String, channel == "inf:card-links" || channel == "inf:card-link-input",
