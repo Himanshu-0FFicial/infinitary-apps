@@ -102,7 +102,7 @@ export function CommunityMine({
   };
   /** A press that took its own button away leaves the focus on the line it changed. */
   const again = async (row: string) => {
-    await readMine();
+    await readMine(true);
     requestAnimationFrame(() => {
       if (document.activeElement !== document.body) return;
       const line = box.current?.querySelector<HTMLElement>(
