@@ -686,7 +686,10 @@ function stalling() {
   let hangAt: number | undefined;
   const service = new Proxy(f.service, {
     get(target, name: keyof typeof f.service) {
-      const call = target[name] as unknown as (...given: unknown[]) => Promise<unknown>;
+      const call = target[name] as unknown as
+        | ((...given: unknown[]) => Promise<unknown>)
+        | undefined;
+      if (typeof call !== "function") return call;
       return async (...given: unknown[]) => {
         calls += 1;
         if (stalled && (hangAt === undefined || calls === hangAt))

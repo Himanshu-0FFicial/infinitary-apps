@@ -805,6 +805,8 @@ describe("before a first mate moves away, the home seals its Secrets-kept sign-i
     expect(await h.hidden()).toEqual([]);
     const token = await paused.token(HOST);
     expect(token && github.live(token)).toBe(true);
+    // The token answers before its refresh token is sealed, which the paused home finishes first.
+    await vi.waitFor(() => expect(h.file().sealed).not.toEqual(sealed));
 
     // The resumed move completes: this computer's work half opens what the paused home kept.
     const work = h.service(sealedSignInValues(lock));
