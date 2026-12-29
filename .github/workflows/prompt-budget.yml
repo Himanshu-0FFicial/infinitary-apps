@@ -111,3 +111,22 @@ jobs:
         env:
           NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
       - run: node scripts/prompt-budget.ts
+      - if: ${{ !cancelled() }}
+        run: node scripts/generate-review-fingerprints.ts --check
+      - if: ${{ !cancelled() }}
+        run: >-
+          node scripts/vitest-run.ts run src/core/pi/piResource src/core/pi/firstmateSession.instructions
+          src/core/pi/crewmateTaskTools.test.ts src/core/pi/shortStoryGuide.test.ts src/core/pi/workingBranchPrompt.test.ts
+          src/core/prompts src/core/personal/skillText.test.ts src/core/firstRun.test.ts
+          tests/crewmate-fixed-context.test.ts tests/firstmate-fixed-context.test.ts tests/review-records.test.ts
+          tests/served-app-tool-words.test.ts tests/served-boundary.test.ts tests/generate-self-source.test.ts
+          tests/app-tool-command-help.test.ts tests/prompt-budget-workflow.test.ts tests/release-notes.test.ts
+      - if: ${{ !cancelled() }}
+        name: The same sentence with main's recorded fingerprint must fail
+        run: |
+          sed -i 's/c740f8ff6cc7b94a5c3e27990a718e2f413207223dc82713f35074b5f342e2df/a189a86da05a9363c5ecb5fc8d521f14c1eeafe29a8672506ff2334b5ae8ec63/' src/core/prompts/wording.generated.json
+          grep -q 'a189a86da05a9363c5ecb5fc8d521f14c1eeafe29a8672506ff2334b5ae8ec63' src/core/prompts/wording.generated.json
+          rm src/core/prompts/wording-records/tmp-numbered-questions-check.md
+          if node scripts/vitest-run.ts run src/core/pi/piResources.test.ts; then echo "EXPECTED A FAILURE: piResources"; exit 1; fi
+          if node scripts/generate-review-fingerprints.ts --check; then echo "EXPECTED A FAILURE: check"; exit 1; fi
+          echo "Both failed as expected without the record."
