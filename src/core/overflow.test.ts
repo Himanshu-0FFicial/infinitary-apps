@@ -82,6 +82,17 @@ describe("capWithOverflow", () => {
     expect(short).not.toContain(CUT_FILE_FIRSTMATE_HINT);
   });
 
+  it("keeps a small ending whole when the cut notice would cost more", () => {
+    const full = `${"x".repeat(2000)}Use the requested model for this plan.`.padEnd(2069, "!");
+    for (const reader of ["firstmate", "crewmate"] as const) {
+      const kept: MessageFile[] = [];
+      expect(withPastedFiles("Plan this", [{ text: full }], kept, reader)).toBe(
+        `Plan this\n\n${full}`,
+      );
+      expect(readFileSync(kept[0]?.path ?? "", "utf8")).toBe(full);
+    }
+  });
+
   it("records typed full-file references for task hand-over, without reading pointers from prose", () => {
     // INF-1389 friction 3: the complete attached text follows its task.
     const kept: MessageFile[] = [];

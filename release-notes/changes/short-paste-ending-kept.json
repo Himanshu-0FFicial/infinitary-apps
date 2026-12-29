@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "short-paste-ending-kept",
+      "kind": "fix",
+      "area": "message-box",
+      "title": "Short endings of long messages reach the first mate",
+      "body": "When only a short ending would be cut from a pasted message or text file, the whole text now reaches the first mate. For longer files, the first mate is told to have a crewmate read the complete instructions before choosing how to do the work.",
+      "noPicture": "The change is to the words the first mate receives, with no visible view to photograph.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

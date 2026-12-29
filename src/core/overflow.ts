@@ -148,8 +148,8 @@ export async function removeOverflowFiles(): Promise<unknown[]> {
 /**
  * Materialize pasted and dropped text files only at send, including short
  * many-line pastes. A file that came with a name says it ahead of its
- * preview (the name is text, never markup); the preview is its first 2,000
- * characters and the pointer is the managed full copy.
+ * text (the name is text, never markup). A cut preview keeps the first
+ * 2,000 characters and points at the managed full copy.
  */
 export type MessageFile =
   | {
@@ -184,8 +184,9 @@ export type MessageFile =
  * vocative keeps it harmless when it rides on into a crewmate's brief.
  * Served to a model, so English.
  */
+// i18n-exempt: served to a model, never shown to a person
 export const CUT_FILE_FIRSTMATE_HINT =
-  "[First mate: only the part above reached you. If the ask needs the rest, start a crewmate from this message; it gets the whole file. Do not ask for the text again.]";
+  "[First mate: only the part above reached you. Before choosing how to do the work or which model to use, start a crewmate to read the whole file and report the captain's complete instructions. Wait for that report, then decide and start the work. Do not ask for the text again.]";
 
 /**
  * The line under attached non-text or >5 MB files in the first mate's copy
@@ -272,11 +273,15 @@ export function withPastedFiles(
             ...(name ? {} : { pasted: true as const }),
           }),
       });
-      // A short many-line paste is written to a file too, with nothing cut.
-      const spilled =
+      // Keep the whole text when cutting it would make the message longer.
+      // A short many-line paste still has its full copy and zero-cut pointer.
+      const cut =
         reader === "firstmate" && file.text.length > preview
           ? `${capped}\n${CUT_FILE_FIRSTMATE_HINT}`
           : capped;
+      const spilled =
+        file.text.length > preview && cut.length >= file.text.length ? file.text : cut;
+      // i18n-exempt: served to a model, never shown to a person
       return name ? `[attached file: ${name}]\n${spilled}` : spilled;
     }),
   ]
