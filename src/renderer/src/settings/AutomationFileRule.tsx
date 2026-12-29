@@ -106,7 +106,7 @@ export function FileRulePending({
         <Button
           type="button"
           variant="primary"
-          disabled={busy}
+          pending={busy}
           onClick={() => void apply()}
           data-automation-apply
         >

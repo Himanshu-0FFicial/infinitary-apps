@@ -1,4 +1,4 @@
-import { COST_LIMIT_DEFAULT_USD } from "@shared/costLimit";
+import { COST_LIMIT_DEFAULT_USD, type CostLimit } from "@shared/costLimit";
 import { useEffect, useState } from "react";
 import { Input, Switch } from "../design";
 import { COST_LIMIT_WORDS, costLimitDescription } from "./costLimitWords";
@@ -21,6 +21,11 @@ export function CostLimitRow() {
   const saved = view && "usd" in view.limit ? view.limit.usd : COST_LIMIT_DEFAULT_USD;
   const [draft, setDraft] = useState(String(saved));
   useEffect(() => setDraft(String(saved)), [saved]);
+  const set = (limit: CostLimit) =>
+    void save.save(
+      () => window.infinitary.settings.setCostLimit(limit),
+      (now) => ({ ...now, limit }),
+    );
   const commit = () => {
     const usd = Number(draft);
     if (!Number.isFinite(usd) || usd <= 0) {
@@ -28,7 +33,7 @@ export function CostLimitRow() {
       return;
     }
     if (usd === saved) return;
-    void save.save(() => window.infinitary.settings.setCostLimit({ usd }));
+    set({ usd });
   };
   return (
     <SettingRow
@@ -47,7 +52,6 @@ export function CostLimitRow() {
                 min={1}
                 step={1}
                 value={draft}
-                disabled={save.saving}
                 onChange={(event) => setDraft(event.target.value)}
                 onBlur={commit}
                 onKeyDown={(event) => {
@@ -60,14 +64,8 @@ export function CostLimitRow() {
           <Switch
             aria-label={COST_LIMIT_WORDS.switchLabel}
             checked={on}
-            disabled={view === null || save.saving}
-            onChange={(checked) =>
-              void save.save(() =>
-                window.infinitary.settings.setCostLimit(
-                  checked ? { usd: COST_LIMIT_DEFAULT_USD } : { none: true },
-                ),
-              )
-            }
+            disabled={view === null}
+            onChange={(checked) => set(checked ? { usd: COST_LIMIT_DEFAULT_USD } : { none: true })}
           />
         </div>
       }

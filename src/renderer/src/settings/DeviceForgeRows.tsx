@@ -1,7 +1,12 @@
 import { awayWord } from "@shared/devices";
 import { kindByName } from "@shared/forge";
 import { keyFormStartHost } from "@shared/forgeKinds";
-import { FORGE_CLI_WORDS, type ForgeServerView, forgeCliProblemText } from "@shared/forges";
+import {
+  type CommitIdentity,
+  FORGE_CLI_WORDS,
+  type ForgeServerView,
+  forgeCliProblemText,
+} from "@shared/forges";
 import * as m from "@shared/i18n/messages.generated";
 import type { ComputerForges, DeviceSignInFlow, DeviceSignIns } from "@shared/signIns";
 import {
@@ -14,7 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 import { SignInStep } from "../accounts/SignInStep";
 import { computerFlow } from "../accounts/signInFlow";
 import { useShellStore } from "../app/store";
-import { Badge, Button, RowMenu, StatusDot, type StatusDotTone } from "../design";
+import { Badge, Button, RowMenu, StatusDot, type StatusDotTone, WorkingMark } from "../design";
 import { useOverflowTitle } from "../design/core/overflowTitle";
 import { useFirstMatePlace } from "../devices/useFirstMatePlace";
 import { DEVICE_SIGN_INS_WORDS } from "./accountRows";
@@ -27,7 +32,7 @@ import { ForgeBrowserAside } from "./ForgeBrowserAside";
 import { forgeChipRank, forgeRowView, HostChip, KeyAside, type KeyForm } from "./ForgeSection";
 import { landOnForge } from "./forgeLanding";
 import { GitHubCliLine } from "./GitHubCliLine";
-import { useDeviceSignIns } from "./useDeviceSignIns";
+import { onDevice, useDeviceSignInsSave } from "./useDeviceSignIns";
 
 /**
  * Settings -> Integrations, a group for each computer that runs work (design
@@ -171,12 +176,37 @@ export function deviceForgeAddable(device: DeviceSignIns): ComputerForges["hosts
 /** A server sign-in open for one computer: which, the form on screen, and the account's row it opened from. */
 type DeviceKeyForm = KeyForm & { deviceId: string; key?: string };
 
+const forgeRowKey = (row: DeviceForgeRow) => `${row.deviceId}:${row.signIn?.key ?? row.host}`;
+const addKey = (deviceId: string, host: string) => `add:${deviceId}:${host}`;
+
+/** A row's or chip's sign-in or sign-out its computer has not answered, or why it was not made. */
+type RowPress = { doing: "sign-in" | "sign-out" } | { problem: string };
+
 /** Each computer that runs work as its own group, after the first mate's computer's. */
 export function DeviceForgeRows() {
-  const devices = useDeviceSignIns();
+  const { devices, send, orSay, refresh } = useDeviceSignInsSave();
   const home = useFirstMatePlace();
   const rows = deviceForgeRows(devices);
   const [form, setForm] = useState<DeviceKeyForm | null>(null);
+  const [presses, setPresses] = useState<Readonly<Record<string, RowPress>>>({});
+
+  const press = useCallback(
+    (key: string, doing: "sign-in" | "sign-out", ask: () => Promise<unknown>) => {
+      const say = (now: RowPress | null) =>
+        setPresses(({ [key]: _, ...others }) => (now ? { ...others, [key]: now } : others));
+      say({ doing });
+      return ask().then(
+        async () => {
+          // The code, or the row signed out, is in what that computer says next.
+          await refresh();
+          say(null);
+        },
+        (caught) =>
+          say({ problem: caught instanceof Error ? caught.message : m.settingsSaveFailed() }),
+      );
+    },
+    [refresh],
+  );
 
   const signIn = useCallback(
     (row: DeviceForgeRow) => {
@@ -196,16 +226,23 @@ export function DeviceForgeRows() {
       setForm(null);
       // A home from before several accounts knows only the host, not an account's key.
       const target = (device.forgeAccounts && key) || row.host;
-      void window.infinitary.forges.signIn(target, row.deviceId).catch(() => {});
+      return press(forgeRowKey(row), "sign-in", () =>
+        window.infinitary.forges.signIn(target, row.deviceId),
+      );
     },
-    [devices],
+    [devices, press],
   );
 
   /** The host's code sign-in there naming no account: whichever one is approved on its page is added. */
-  const addAccount = useCallback((deviceId: string, host: string) => {
-    setForm(null);
-    void window.infinitary.forges.signIn(host, deviceId).catch(() => {});
-  }, []);
+  const addAccount = useCallback(
+    (deviceId: string, host: string) => {
+      setForm(null);
+      return press(addKey(deviceId, host), "sign-in", () =>
+        window.infinitary.forges.signIn(host, deviceId),
+      );
+    },
+    [press],
+  );
 
   // The host's card for a computer that needs its own sign-in lands here,
   // in Settings -> Integrations, with that sign-in to start, so the code -
@@ -271,8 +308,38 @@ export function DeviceForgeRows() {
         .catch(() => open(undefined));
   }, [pending, rows, devices, signIn, addAccount]);
 
-  const stop = (flow: DeviceSignInFlow) => {
-    void window.infinitary.auth.cancel(flow.signInId).catch(() => {});
+  const stop = (flow: DeviceSignInFlow) =>
+    window.infinitary.auth.cancel(flow.signInId).catch(() => {});
+
+  const saveCommits = (
+    { deviceId, host, signIn: kept }: DeviceForgeRow,
+    identity: CommitIdentity | null,
+    revision: string,
+  ) => {
+    const key = kept?.key ?? host;
+    const at = `commits:${deviceId}:${key}`;
+    return orSay(
+      send(
+        () => window.infinitary.forges.setCommitIdentity(key, identity, revision, deviceId),
+        onDevice(deviceId, (said) =>
+          said.forges
+            ? {
+                ...said,
+                forges: {
+                  ...said.forges,
+                  signIns: said.forges.signIns.map((entry) =>
+                    (entry.key ?? entry.host) === key
+                      ? { ...entry, commitIdentity: identity }
+                      : entry,
+                  ),
+                },
+              }
+            : said,
+        ),
+        at,
+      ),
+      at,
+    );
   };
 
   /** The form for a server sign-in on that computer, under its row or its chips. */
@@ -367,7 +434,10 @@ export function DeviceForgeRows() {
                 label={m.settingsForgeSignInTo({
                   host: m.settingsForgeServerOn({ name: host.name, where: worded.where }),
                 })}
-                busy={drawn.some((entry) => entry.flow.providerId === host.host)}
+                busy={
+                  drawn.some((entry) => entry.flow.providerId === host.host) ||
+                  "doing" in (presses[addKey(device.deviceId, host.host)] ?? {})
+                }
                 onConnect={() => addAccount(device.deviceId, host.host)}
               />
             ),
@@ -444,6 +514,16 @@ export function DeviceForgeRows() {
                 {chips.map((entry) => entry.chip)}
               </div>
             )}
+            {addable.map(({ host }) => {
+              const pressed = presses[addKey(device.deviceId, host)];
+              return (
+                pressed &&
+                "problem" in pressed &&
+                !drawn.some((entry) => entry.flow.providerId === host && !entry.flow.ended) && (
+                  <NotMade key={host} deviceId={device.deviceId} words={pressed.problem} />
+                )
+              );
+            })}
             {loose.map(({ flow }) => stepFor(flow))}
             {formHere && !formRow && formFor(device, formHere)}
           </div>
@@ -457,9 +537,13 @@ export function DeviceForgeRows() {
             foot={foot || undefined}
           >
             {own.map((row) => {
-              const key = `${row.deviceId}:${row.signIn?.key ?? row.host}`;
+              const key = forgeRowKey(row);
+              const pressed = presses[key];
+              const doing = pressed && "doing" in pressed ? pressed.doing : null;
               const flow = drawn.find((entry) => entry.row === row)?.flow;
-              const starting = Boolean(flow && !flow.notice && !flow.ended);
+              const starting =
+                Boolean(flow && !flow.notice && !flow.ended) ||
+                (doing === "sign-in" && (!flow || Boolean(flow.ended)));
               // One sign-in at a time on a host, whichever row or the foot draws it.
               const open =
                 drawn.some((entry) => entry.flow.providerId === row.host) ||
@@ -469,17 +553,25 @@ export function DeviceForgeRows() {
                   <DeviceForgeRowLine
                     row={row}
                     starting={starting}
+                    signingOut={doing === "sign-out"}
+                    notMade={
+                      pressed && "problem" in pressed && (!flow || flow.ended)
+                        ? pressed.problem
+                        : ""
+                    }
                     open={open}
                     signInOff={!flows ? REMOTE_SIGN_IN_UPDATE_NOTE : undefined}
                     onSignIn={() => signIn(row)}
                     onSignOut={() =>
-                      window.infinitary.forges.signOut(keyOf(row) || row.host, row.deviceId)
+                      press(key, "sign-out", () =>
+                        window.infinitary.forges.signOut(keyOf(row) || row.host, row.deviceId),
+                      )
                     }
                   />
                   {row.signIn && (
                     <CommitsAs
                       connection={row.signIn}
-                      deviceId={row.deviceId}
+                      onSave={(identity, revision) => saveCommits(row, identity, revision)}
                       hostName={row.hostName}
                       where={worded.where}
                     />
@@ -500,6 +592,8 @@ export function DeviceForgeRows() {
 function DeviceForgeRowLine({
   row,
   starting,
+  signingOut,
+  notMade,
   open,
   onSignIn,
   onSignOut,
@@ -508,10 +602,13 @@ function DeviceForgeRowLine({
   row: DeviceForgeRow;
   /** Asked there, and no code back yet. */
   starting: boolean;
+  signingOut: boolean;
+  /** Why its sign-in did not start or its sign-out was not made; empty while there is none. */
+  notMade: string;
   /** Its aside is open: one sign-in at a time. */
   open: boolean;
   onSignIn: () => void;
-  onSignOut: () => Promise<unknown>;
+  onSignOut: () => void;
   signInOff?: string;
 }) {
   const view = computerForgeRowView(row);
@@ -519,7 +616,7 @@ function DeviceForgeRowLine({
   // Signed in through GitHub CLI there, it signs in again there: the row checks again (Check now).
   const cli = row.signIn?.way === "cli";
   const [checking, setChecking] = useState(false);
-  // Why that computer's GitHub CLI still did not sign in, or its sign-out was refused, under the row.
+  // Why that computer's GitHub CLI still did not sign in, under the row.
   const [problem, setProblem] = useState("");
   const lineFit = useOverflowTitle(notSignedIn ? view.line : undefined);
   // Signed in, or asked to sign in again, the dot's word is drawn beside it.
@@ -554,6 +651,7 @@ function DeviceForgeRowLine({
           </span>
         </span>
         <span className="fm-forges-action">
+          {signingOut && <WorkingMark />}
           {cli && view.reauth && (
             <Button
               variant="primary"
@@ -606,9 +704,7 @@ function DeviceForgeRowLine({
                   tone: "danger",
                   onSelect: () => {
                     setProblem("");
-                    void onSignOut().catch((caught: unknown) =>
-                      setProblem(caught instanceof Error ? caught.message : String(caught)),
-                    );
+                    onSignOut();
                   },
                 },
               ]}
@@ -616,21 +712,25 @@ function DeviceForgeRowLine({
           )}
         </span>
       </div>
-      {problem && (
-        <p
-          role="alert"
-          className="fm-forges-cli-problem"
-          data-device-forge-problem={row.deviceId}
-          style={{
-            margin: 0,
-            padding: `0 var(--space-4) var(--space-2)`,
-            fontSize: "var(--text-sm)",
-            color: "var(--danger)",
-          }}
-        >
-          {problem}
-        </p>
-      )}
+      {(problem || notMade) && <NotMade deviceId={row.deviceId} words={problem || notMade} />}
     </>
+  );
+}
+
+function NotMade({ deviceId, words }: { deviceId: string; words: string }) {
+  return (
+    <p
+      role="alert"
+      className="fm-forges-cli-problem"
+      data-device-forge-problem={deviceId}
+      style={{
+        margin: 0,
+        padding: `0 var(--space-4) var(--space-2)`,
+        fontSize: "var(--text-sm)",
+        color: "var(--danger)",
+      }}
+    >
+      {words}
+    </p>
   );
 }

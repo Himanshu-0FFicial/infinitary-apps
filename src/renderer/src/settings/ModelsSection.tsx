@@ -83,6 +83,7 @@ export function ModelsSection({
   accountsKey: string;
   /** A refused decisions write's words, which the Decisions group draws beside its rows. */
   decisionsError?: string | null;
+  /** A change only the home can judge is out, such as a reset: the section waits for it and says so. */
   saving?: boolean;
   slots: ModelSlotsView | null;
   routing: RoutingSettings | null;
@@ -99,12 +100,17 @@ export function ModelsSection({
    * Adds or removes one slot from an offering's membership - it may hold
    * more than one. Resolves false when the write was refused.
    */
-  onSetSlotMembership: (key: string, slot: Slot, on: boolean) => Promise<boolean>;
+  onSetSlotMembership: (
+    key: string,
+    slot: Slot,
+    on: boolean,
+    after?: Promise<boolean>,
+  ) => Promise<boolean>;
   onSetSpeed?: (key: string, speed: CrewSpeed) => Promise<boolean>;
   onSetReasoning?: (key: string, slot: Slot, value: ReasoningPick | null) => Promise<boolean>;
   onResetSlots: () => void;
   /** The row, never a key. */
-  onSetDecisions: (decisions: DecisionsSettings) => unknown;
+  onSetDecisions: (decisions: DecisionsSettings, asks?: boolean) => unknown;
   /** Write-only: the key goes down, the row's new state comes back. */
   onSetDecisionKey: (id: DecisionModelId, key: string) => Promise<boolean>;
   onRemoveDecisionKey: (id: DecisionModelId) => void;

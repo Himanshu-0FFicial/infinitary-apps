@@ -86,6 +86,11 @@ export function KeptFilesRow({ remote, purges = 0 }: { remote: boolean; purges?:
     setAsking(null);
   };
 
+  const set = (length: KeptFilesLength) =>
+    void save.save(
+      () => window.infinitary.retention.setKeptFiles(length),
+      ({ refused: _said, ...now }) => ({ ...now, length }),
+    );
   const choose = (length: KeptFilesLength) => {
     if (!view || length === view.length) return;
     // Only a shorter time can end kept files' time; it says how many go and asks once.
@@ -94,15 +99,17 @@ export function KeptFilesRow({ remote, purges = 0 }: { remote: boolean; purges?:
       setAsking({ kind: "shorter", length, count: goesNow });
       return;
     }
-    void save.save(() => window.infinitary.retention.setKeptFiles(length));
+    set(length);
   };
   const confirm = () => {
     if (!asking) return;
-    const run =
-      asking.kind === "remove"
-        ? () => window.infinitary.retention.removeKeptFiles()
-        : () => window.infinitary.retention.setKeptFiles(asking.length);
-    void save.save(run).finally(close);
+    if (asking.kind === "shorter") {
+      set(asking.length);
+      close();
+      return;
+    }
+    // How much goes, and what a computer could not delete, is the home's to say.
+    void save.save(() => window.infinitary.retention.removeKeptFiles()).finally(close);
   };
   const open = () => {
     setOpening(null);
@@ -208,7 +215,7 @@ export function KeptFilesRow({ remote, purges = 0 }: { remote: boolean; purges?:
           <select
             ref={lengthRef}
             aria-label={m.settingsGeneralKeptFilesLength()}
-            disabled={!view || save.saving || asking !== null}
+            disabled={!view || asking !== null}
             value={asking?.kind === "shorter" ? asking.length : (view?.length ?? "week")}
             onChange={(event) => choose(event.target.value as KeptFilesLength)}
             style={{

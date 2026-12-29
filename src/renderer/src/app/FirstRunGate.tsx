@@ -249,7 +249,7 @@ export function FirstRunGate() {
   const cancel = () => {
     cancelled.current = true;
     if (busyProviderId) abandonAccountAdd(busyProviderId);
-    void window.infinitary.auth.cancel().catch(() => {});
+    return window.infinitary.auth.cancel().catch(() => {});
   };
 
   useEffect(() => {

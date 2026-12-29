@@ -42,10 +42,12 @@ export function VideoGenerationSection({ accountsKey }: { accountsKey: string })
   // Read, with no row to show: a hidden block takes no room on the board.
   if (!shown) return <section data-intelligence-block="video-generation" hidden />;
   const set = (change: VideoGenerationChoice) =>
-    void save.save(() =>
-      window.infinitary.settings.setVideoGeneration(change).catch(() => {
-        throw new Error(m.settingsVideoGenerationSaveFailed());
-      }),
+    void save.save(
+      () =>
+        window.infinitary.settings.setVideoGeneration(change).catch(() => {
+          throw new Error(m.settingsVideoGenerationSaveFailed());
+        }),
+      (now) => ({ ...now, allowed: change.grok ?? now.allowed, model: change.model ?? now.model }),
     );
   return (
     // A section of its own under Image generation: the board spaces its

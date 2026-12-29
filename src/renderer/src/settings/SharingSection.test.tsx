@@ -246,12 +246,11 @@ describe("the terms reader", () => {
 });
 
 describe("a refused change", () => {
-  it("is told beside its own switch, and the switches wait while a change is saved", () => {
+  it("is told beside its own switch, and both switches stay pressable", () => {
     const html = renderToStaticMarkup(
       <SharingSectionView
         view={{ ...ON, termsPublished: true }}
-        refusal={{ channel: "contribution", message: "Could not change sharing: Locked." }}
-        saving
+        refusals={{ contribution: "Could not change sharing: Locked." }}
         preview={null}
         viewerOpen={false}
         termsOpen={false}
@@ -266,7 +265,8 @@ describe("a refused change", () => {
     expect(contribution).toContain('role="alert"');
     expect(contribution).toContain("Could not change sharing: Locked.");
     expect(diagnostics).not.toContain('role="alert"');
-    expect(html.match(/role="switch"[^>]*disabled=""/g)).toHaveLength(2);
+    expect(html.match(/role="switch"/g)).toHaveLength(2);
+    expect(html).not.toMatch(/role="switch"[^>]*disabled/);
   });
 
   it("keeps the one-time ask up with the reason its answer was refused", () => {

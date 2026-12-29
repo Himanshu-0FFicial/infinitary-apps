@@ -9,7 +9,8 @@ import { InfoMark } from "./InfoMark";
 import { SETTINGS_QUIET_TEXT, SettingRow } from "./settingRows";
 import { useSettingSave } from "./useSettingSave";
 
-const folderId = ({ deviceId, move }: SetAsidePlace) => `${deviceId ?? ""}/${move}`;
+const folderId = ({ deviceId, move }: Pick<SetAsidePlace, "deviceId" | "move">) =>
+  `${deviceId ?? ""}/${move}`;
 
 /**
  * Old copies from a move, in Settings → General (docs/devices.md, "What a
@@ -62,15 +63,15 @@ export function SetAsideRow() {
     askedAt.current = index;
     setAsking(id);
   };
-  const remove = ({ deviceId, move }: SetAsidePlace) => {
+  const remove = ({ deviceId, move }: Pick<SetAsidePlace, "deviceId" | "move">) => {
     setRemoved(false);
     void save
-      .save(async () => {
-        const left = await window.infinitary.retention.removeSetAside({ deviceId, move });
-        setRemoved(true);
-        return left;
-      })
-      .finally(() => setAsking(null));
+      .save(
+        () => window.infinitary.retention.removeSetAside({ deviceId, move }),
+        (now) => now.filter((folder) => folderId(folder) !== folderId({ deviceId, move })),
+      )
+      .then((gone) => gone && setRemoved(true));
+    setAsking(null);
   };
 
   // A Remove that left something behind takes its copy off the list, and the row stays to say what stayed.
@@ -134,7 +135,7 @@ export function SetAsideRow() {
                           size="sm"
                           data-set-aside-remove={index}
                           aria-label={m.settingsGeneralSetAsideRemoveNamed({ computer, date })}
-                          disabled={asking !== null || save.saving}
+                          disabled={asking !== null}
                           onClick={() => ask(id, index)}
                         >
                           {m.settingsGeneralSetAsideRemove()}
@@ -166,17 +167,11 @@ export function SetAsideRow() {
                             variant="secondary"
                             size="sm"
                             ref={keep}
-                            disabled={save.saving}
                             onClick={() => setAsking(null)}
                           >
                             {m.settingsGeneralSetAsideKeep()}
                           </Button>
-                          <Button
-                            variant="danger"
-                            size="sm"
-                            pending={save.saving}
-                            onClick={() => remove(folder)}
-                          >
+                          <Button variant="danger" size="sm" onClick={() => remove(folder)}>
                             {m.settingsGeneralSetAsideConfirm()}
                           </Button>
                         </span>
