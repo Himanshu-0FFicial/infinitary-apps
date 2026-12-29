@@ -7,7 +7,7 @@ import type { InvokeChannel, InvokeRequest, ViewInvokeChannel } from "./ipc";
 import type { Slot } from "./modelSlots";
 import { base64Bytes, isTurnReferencedFile, type TurnFile } from "./pictureSets";
 import type { SteerWords, TaskIntent } from "./taskIntents";
-import type { SentWords } from "./turnIntents";
+import type { InterruptIntent, SentWords } from "./turnIntents";
 
 /** What a reply's line shows; `pictures` alone, since the first mate's computer names each picture it kept. */
 export type ReplyLine = Pick<CardMessage, "text" | "notes" | "answers" | "files"> & {
@@ -86,6 +86,7 @@ export type TaskPress =
 function runPress([task, op]: InvokeRequest<"inf:task:run">): TaskPress | undefined {
   switch (op) {
     case "start-task":
+    case "start-anyway":
     case "continue-task":
       return { kind: "start", task, move: op };
     case "answer-done":
@@ -115,7 +116,8 @@ export type ChangePress =
   | (CardIntent & { action?: string; corner?: true })
   | ReplyPress
   | SendPress
-  | { kind: "takeBack"; ask: string }
+  | { kind: "takeBack" | "tryAgain"; ask: string }
+  | InterruptIntent
   | SteerPress
   | TaskPress;
 
@@ -197,6 +199,14 @@ export const CHANGE_PRESSES: { [C in ViewInvokeChannel]?: PressClass<C> } = {
     shows: "at-press",
     press: ({ askId }) => ({ kind: "takeBack", ask: askId }),
   },
+  "inf:firstmate:interrupt": {
+    shows: "at-press",
+    press: ({ turnId }) => ({ kind: "interruptTurn", turn: turnId }),
+  },
+  "inf:firstmate:try-again": {
+    shows: "at-press",
+    press: ({ askId }) => ({ kind: "tryAgain", ask: askId }),
+  },
   "inf:task:steer": {
     shows: "at-press",
     // A feedback line goes to the first mate as a report, so it never joins the transcript.
@@ -237,8 +247,6 @@ export const CHANGE_PRESSES: { [C in ViewInvokeChannel]?: PressClass<C> } = {
  * A request leaves this list as it joins `CHANGE_PRESSES`, and none joins it.
  */
 export const NOT_YET_MOVED: ReadonlySet<ViewInvokeChannel> = new Set<ViewInvokeChannel>([
-  "inf:firstmate:interrupt",
-  "inf:firstmate:try-again",
   "inf:repos:setup",
   "inf:repos:remove",
   "inf:repos:move",
