@@ -32,6 +32,7 @@ import {
   sendAnswers,
   showCard,
   shownEntry,
+  stageAtRest,
   unsentLine,
 } from "./stack";
 import { pressWindowKey } from "./windowKeys";
@@ -72,7 +73,10 @@ const saved = (page: Page, card: AskedCard) =>
     );
   }, card.id);
 
+/** Asks the first mate to ask `card` again, once the window has saved what is picked there: it sends picks after a short quiet. */
 async function askAgain(page: Page, card: AskedCard, next: AskedCard) {
+  const picks = await picked(page, card);
+  await expect.poll(async () => Object.values(await saved(page, card)).flat()).toEqual(picks);
   await promptInput(page).fill(`${ASK_AGAIN_PROMPT} ${card.id}`);
   await promptInput(page).press("Enter");
   await expect
@@ -141,6 +145,7 @@ test("a question asked again starts with the picks left on the card that ended, 
         .toEqual(["south-basin", "tide-table", "depth-chart"]);
       await expect(broughtOver(page).line).toHaveText(m.cardBroughtOver({ count: 2 }));
       await expect(broughtOver(page).clear).toBeEnabled();
+      await stageAtRest(page);
       await windowShot(page, evidence("brought-over-window.png"));
       await heroShot(app, page, {
         region: shownEntry(page),
@@ -154,6 +159,7 @@ test("a question asked again starts with the picks left on the card that ended, 
       await expect(unsentLine(page)).toHaveText(m.cardEndedUnsentPicks({ count: 1 }));
       await expect(sendAnswers(page)).toBeVisible();
       await expect(broughtOver(page).line).toHaveCount(0);
+      await stageAtRest(page);
       await windowShot(page, evidence("ended-window.png"));
     });
 
@@ -168,6 +174,7 @@ test("a question asked again starts with the picks left on the card that ended, 
         "tide-table",
       );
       await expect.poll(() => saved(page, AGAIN)).toEqual({});
+      await stageAtRest(page);
       await windowShot(page, evidence("cleared-window.png"));
     });
 
