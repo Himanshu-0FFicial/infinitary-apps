@@ -1,3 +1,4 @@
+import type { IncomingMessage } from "node:http";
 import type { Core } from "@core/index";
 import { seedTask } from "@core/tasks/seedTask";
 import { clearPhoneCards } from "./phoneCrewCards";
@@ -5,10 +6,13 @@ import { clearPhoneCards } from "./phoneCrewCards";
 /**
  * INF-5445 piece 2: a decision with two required questions, whose draft the phone shares with every other screen. The core
  * refuses a question the captain answered under its old id or title, so each one after the first (`earlier`) is a new card.
- * With `asks`, the card is on one task: `first` asks its two questions there, and `again` asks them a second time beside the
- * card that asked first, with a third boat to pick.
+ * When the `request` says it `asks`, the card is on one task: `first` asks its two questions there, and `again` asks them a
+ * second time beside the card that asked first, with a third boat to pick.
  */
-export async function raiseDraftCard(core: Core, earlier: number, asks?: "first" | "again") {
+export async function raiseDraftCard(core: Core, earlier: number, request: IncomingMessage) {
+  let sent = "";
+  for await (const chunk of request) sent += chunk.toString();
+  const { asks } = JSON.parse(sent || "{}") as { asks?: "first" | "again" };
   if (asks !== "again") await clearPhoneCards(core);
   const taskId = asks ? surveyTask(core) : undefined;
   const title = earlier ? `Book harbour survey ${earlier + 1}` : "Book the harbour survey";
