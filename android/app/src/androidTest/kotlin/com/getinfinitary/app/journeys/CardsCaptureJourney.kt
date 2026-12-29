@@ -53,8 +53,9 @@ class CardsCaptureJourney : CardBodyJourney() {
             inCall("fresh")
             inCall("after leaving the app") { device.pressHome(); waitForStop(); bringBack(); quiet() }
             inCall("the card captures first, then the call starts", first = true)
+            clipInCall()
+            otherAppInCall()
             assertTrue("A call did not stand while a card captured: $missed", missed.isEmpty())
-            assertTrue("A real call left the camera on: $missed", missed.isEmpty())
         } finally {
             keep("transcript.txt", lines.joinToString("\n").toByteArray())
         }
@@ -552,12 +553,45 @@ class CardsCaptureJourney : CardBodyJourney() {
         val ok = CardNodes.waitUntil(15_000) { device.findObject(By.res("capture-words"))?.text == PhoneMessages.`captureCallBoth`() }
         lines += "  the row says the call has the microphone: $ok"
         if (!ok || !stands(round, PhoneMessages.`captureCallBoth`())) missed += "$round, once it captured"
-        audio("$name-after"); shot("call-$name"); look("the end of the round")
+        repeat(3) { shot("call-$name-$it"); android.os.SystemClock.sleep(700) }
+        audio("$name-after"); look("the end of the round")
         chromeBack()
         if (exists(By.res("call-end"))) tap(By.res("call-end"))
         if (exists(By.res("call-problem-dismiss"))) tap(By.res("call-problem-dismiss"))
         if (exists(STOP)) tap(STOP)
         over(told = false)
+    }
+
+    private fun clipInCall() {
+        step("A card's own clip, played by a press during a call")
+        showCard("Watch the clip")
+        chromeBack()
+        tap(By.res("call-start"))
+        requireVisible(By.res("call-time"), "the call's time", 20_000)
+        press("Play the clip")
+        says("video: playing, press 1")
+        if (!stands("clip", null)) missed += "clip"
+        audio("clip"); shot("call-clip"); look("the clip played")
+        chromeBack()
+        tap(By.res("call-end"))
+        showCard(GAME)
+    }
+
+    private fun otherAppInCall() {
+        step("Another taker of the phone's sound during a call with a card that captures")
+        chromeBack()
+        tap(By.res("call-start"))
+        requireVisible(By.res("call-time"), "the call's time", 20_000)
+        start(); tap(ALLOW)
+        on(PhoneMessages.`captureCallBoth`())
+        val audio = instrumentation.targetContext.getSystemService(AudioManager::class.java)
+        val other = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setOnAudioFocusChangeListener {}.build()
+        lines += "  another taker asks: ${audio.requestAudioFocus(other)} (1 is granted)"
+        if (!CardNodes.waitUntil(10_000) { !exists(By.res("call-time")) }) missed += "another taker"
+        lines += "  the call is on: ${exists(By.res("call-time"))}, the row says ${device.findObject(By.res("capture-words"))?.text}, the line says ${device.findObject(By.res("call-problem"))?.text}"
+        audio("other-taker"); shot("call-other-taker")
+        audio.abandonAudioFocusRequest(other)
+        tap(STOP); over(told = false)
     }
 
     private fun dial(operation: Int) = home("lab-phone", body = JSONObject().put("operation", operation).toString()).toString()
