@@ -15,6 +15,7 @@ import { PANEL_KEY_CLICK_ACTION } from "@shared/plugins/panelActionIds";
 import { z } from "zod";
 import { remindOfPanelClick } from "../app/keyReminderState";
 import { sendChange } from "../app/predictedCards";
+import type { TaskChange } from "../app/useTaskChange";
 import { frameHoldsFocus } from "./frames/frameFocus";
 import { framePanelCardAction, PANEL_CARD_ACTIONS, PANEL_CARD_VIEW_ACTIONS } from "./panelCards";
 import {
@@ -65,6 +66,8 @@ export type FramePanelPage = {
   card?: string;
   reads: readonly string[];
   moves: boolean;
+  /** Sends its moves and pins for a page that can go before the answer; absent, the page alone hears it. */
+  change?: TaskChange;
   /** The settings it was granted to change (`actions`); empty for none. */
   settings?: readonly string[];
   /** Its own code decides whether it shows (`presence` `{ "code": true }`). */
@@ -141,12 +144,13 @@ export function framePanelActions(page: FramePanelPage): {
       frame,
     }),
   );
+  const change: TaskChange = page.change ?? ((_task, send) => sendChange(send));
   const tasks = frameTasksAction(
     panelTasks(
       panel,
       gate,
-      (...move) => sendChange(() => runForReal(...move)),
-      (...pin) => sendChange(() => pinForReal(...pin)),
+      (...move) => change(move[0], () => runForReal(...move)),
+      (...pin) => change(pin[0], () => pinForReal(...pin)),
     ),
   );
   const changes = (page.settings?.length ?? 0) > 0;
