@@ -1,11 +1,17 @@
 import { formatList, formatNumber } from "./i18n/format";
 import * as m from "./i18n/messages.generated";
 import { wordedLine } from "./i18n/said";
-import { fewNames, fewSentences, type NamedLine, namedLine, namesLeftOut } from "./namedList";
+import { fewSentences, type NamedLine, namedLine, namesLeftOut } from "./namedList";
 import { recordBarOf } from "./recordBarRule";
 import { PRESSING_STATUS, type TaskStatus, taskStatusOf } from "./taskPresentation";
 import type { TaskDetail, TaskView } from "./tasks";
-import { recordAttentionWaits, type TaskWait, taskWaitText, waitStopsOf } from "./taskWaits";
+import {
+  recordAttentionWaits,
+  type TaskWait,
+  taskWaitRow,
+  taskWaitText,
+  waitStopsOf,
+} from "./taskWaits";
 import { atProviderWords } from "./workPostureWords";
 
 /**
@@ -23,7 +29,7 @@ export type RecordAttention = {
   urgent: boolean;
   /** A failure or an interruption: the danger fill. */
   danger: boolean;
-  /** Everything the task waits on, one a row, when the sentence leaves some out (docs/named-lists.md). */
+  /** Each list the sentence cut, whole and one a row (docs/named-lists.md). */
   rows?: readonly string[];
 };
 
@@ -141,26 +147,48 @@ const WAITS_JOIN = "; ";
  * The waits as one sentence. Up to three are each told whole. Past that the
  * tasks waited on are named together, and each other wait keeps its own words
  * while there are three or fewer of them, so an allowance or a start time is
- * never lost among tasks; the rows tell every wait whole.
+ * never lost among tasks. The rows hold only a list the sentence cut, so
+ * their count is the names shown plus the number the sentence says.
  */
 function waitsLine(
   waits: readonly TaskWait[],
   stops: ReturnType<typeof waitStopsOf>,
   now: number,
 ): NamedLine {
-  // A lone task wait names where its line stops, as its tile does (INF-5578).
-  const rows = waits.map((wait) =>
-    taskWaitText(wait, now, true, undefined, stops?.wait === wait ? stops.line : undefined),
-  );
-  if (namesLeftOut(rows) === 0) return { text: rows.join(WAITS_JOIN) };
-  const on = waits.filter((wait) => wait.kind === "dependency").map((wait) => wait.label);
-  const others = rows.filter((_, index) => waits[index]?.kind !== "dependency");
+  if (namesLeftOut(waits.map((wait) => wait.id)) === 0)
+    // A lone task wait names where its line stops, as its tile does (INF-5578).
+    return {
+      text: waits
+        .map((wait) =>
+          taskWaitText(wait, now, true, undefined, stops?.wait === wait ? stops.line : undefined),
+        )
+        .join(WAITS_JOIN),
+    };
+  const tasks = waits.filter((wait) => wait.kind === "dependency");
+  const others = waits.filter((wait) => wait.kind !== "dependency");
+  const lines = [
+    ...(tasks.length > 0
+      ? [
+          namedLine(
+            tasks.map((wait) => wait.label),
+            (on) => m.taskWaitOn({ on }),
+            tasks.map((wait) => taskWaitRow(wait, now)),
+          ),
+        ]
+      : []),
+    ...(others.length > 0
+      ? [
+          fewSentences(
+            others.map((wait) => taskWaitText(wait, now)),
+            WAITS_JOIN,
+          ),
+        ]
+      : []),
+  ];
+  const rows = lines.flatMap((line) => line.rows ?? []);
   return {
-    text: [
-      ...(on.length > 0 ? [m.taskWaitOn({ on: fewNames(on) })] : []),
-      ...(others.length > 0 ? [fewSentences(others, WAITS_JOIN).text] : []),
-    ].join(WAITS_JOIN),
-    rows,
+    text: lines.map((line) => line.text).join(WAITS_JOIN),
+    ...(rows.length > 0 ? { rows } : {}),
   };
 }
 

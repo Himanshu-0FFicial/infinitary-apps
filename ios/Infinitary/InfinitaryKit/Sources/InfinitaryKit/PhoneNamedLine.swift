@@ -13,11 +13,11 @@ public struct PhoneNamedLine: Equatable, Sendable {
         PhoneNamedLine(say(PhoneFormats.fewNames(names)), rows: names.count > PhoneContract.namesInSentence ? rows ?? names : [])
     }
 
-    /// `fewSentences`: whole sentences about one thing, three and then how many more.
-    static func sentences(_ sentences: [String], joined: String) -> String {
+    /// `fewSentences`: whole sentences about one thing, three and then how many more, with `rows` telling every one.
+    static func sentences(_ sentences: [String], joined: String) -> PhoneNamedLine {
         let more = sentences.count - PhoneContract.namesInSentence
         let shown = more > 0 ? sentences.prefix(PhoneContract.namesInSentence) + [PhoneMessages.uiNamesMore(count: more)] : sentences[...]
-        return shown.joined(separator: joined)
+        return PhoneNamedLine(shown.joined(separator: joined), rows: more > 0 ? sentences : [])
     }
 
     /// `namedLinesText`: the lines as one text, for an alert, which has no rows to open.

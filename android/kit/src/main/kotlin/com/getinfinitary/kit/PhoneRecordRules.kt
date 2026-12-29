@@ -207,8 +207,10 @@ object PhoneRecord {
      * next event says nothing of time, except background work, which says when it started, and a task wait's bare key
      * reads Waiting on it.
      */
-    fun waitText(wait: PhoneTask.Wait, now: Double, zone: ZoneId = ZoneId.systemDefault()): String {
-        val label = if (wait.kind == "dependency") PhoneMessages.taskWaitOn(on = wait.label) else wait.label
+    fun waitText(wait: PhoneTask.Wait, now: Double, zone: ZoneId = ZoneId.systemDefault()): String =
+        waitToldAs(if (wait.kind == "dependency") PhoneMessages.taskWaitOn(on = wait.label) else wait.label, wait, now, zone)
+
+    private fun waitToldAs(label: String, wait: PhoneTask.Wait, now: Double, zone: ZoneId): String {
         val next = wait.next
         if (next == null) {
             val since = wait.since ?: return label
@@ -225,17 +227,21 @@ object PhoneRecord {
 
     /**
      * The Mac's `waitsLine`: up to three waits are each told whole; past that the tasks waited on are named together and
-     * each other wait keeps its own words while there are three or fewer, with every wait whole in the rows.
+     * each other wait keeps its own words while there are three or fewer. The rows hold only a list the sentence cut,
+     * and a task's row starts at its key (`taskWaitRow`).
      */
     internal fun waitsLine(waits: List<PhoneTask.Wait>, now: Double, zone: ZoneId): PhoneNamedLine {
-        val whole = waits.map { waitText(it, now, zone) }
-        if (waits.size <= PhoneContract.namesInSentence) return PhoneNamedLine(whole.joinToString("; "))
-        val on = waits.filter { it.kind == "dependency" }.map { it.label }
-        val others = whole.filterIndexed { at, _ -> waits[at].kind != "dependency" }
-        return PhoneNamedLine(listOfNotNull(
-            on.takeIf { it.isNotEmpty() }?.let { PhoneMessages.taskWaitOn(on = PhoneFormats.fewNames(it)) },
-            others.takeIf { it.isNotEmpty() }?.let { PhoneNamedLine.sentences(it, "; ") },
-        ).joinToString("; "), whole)
+        if (waits.size <= PhoneContract.namesInSentence) return PhoneNamedLine(waits.joinToString("; ") { waitText(it, now, zone) })
+        val (tasks, others) = waits.partition { it.kind == "dependency" }
+        val lines = listOfNotNull(
+            tasks.takeIf { it.isNotEmpty() }?.let {
+                PhoneNamedLine.naming(it.map { wait -> wait.label }, it.map { wait -> waitToldAs(wait.label, wait, now, zone) }) { on ->
+                    PhoneMessages.taskWaitOn(on = on)
+                }
+            },
+            others.takeIf { it.isNotEmpty() }?.let { PhoneNamedLine.sentences(it.map { wait -> waitText(wait, now, zone) }, "; ") },
+        )
+        return PhoneNamedLine(lines.joinToString("; ") { it.text }, lines.flatMap { it.rows })
     }
 
     internal fun waitNext(kind: String, time: String): String = when (kind) {

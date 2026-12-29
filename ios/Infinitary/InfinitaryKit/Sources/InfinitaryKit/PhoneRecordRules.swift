@@ -182,7 +182,10 @@ public enum PhoneRecord {
     /// `taskWaitText`: the wait's name, its next event at the local clock, and when the wait was recorded. A wait with
     /// no next event says nothing of time, except background work, which says when it started, and a task wait's bare key reads Waiting on it.
     public static func waitText(_ wait: PhoneTask.Wait, now: Double, zone: TimeZone = .current) -> String {
-        let label = wait.kind == "dependency" ? PhoneMessages.taskWaitOn(on: wait.label) : wait.label
+        waitTold(as: wait.kind == "dependency" ? PhoneMessages.taskWaitOn(on: wait.label) : wait.label, wait, now: now, zone: zone)
+    }
+
+    private static func waitTold(as label: String, _ wait: PhoneTask.Wait, now: Double, zone: TimeZone) -> String {
         guard let next = wait.next else {
             guard let since = wait.since else { return label }
             let time = clock(since, now: now, zone: zone)
@@ -198,15 +201,18 @@ public enum PhoneRecord {
     }
 
     /// The Mac's `waitsLine`: up to three waits are each told whole; past that the tasks waited on are named together and
-    /// each other wait keeps its own words while there are three or fewer, with every wait whole in the rows.
+    /// each other wait keeps its own words while there are three or fewer. The rows hold only a list the sentence cut,
+    /// and a task's row starts at its key (`taskWaitRow`).
     static func waitsLine(_ waits: [PhoneTask.Wait], now: Double, zone: TimeZone) -> PhoneNamedLine {
-        let whole = waits.map { waitText($0, now: now, zone: zone) }
-        guard waits.count > PhoneContract.namesInSentence else { return PhoneNamedLine(whole.joined(separator: "; ")) }
-        let on = waits.filter { $0.kind == "dependency" }.map(\.label)
-        let others = zip(waits, whole).filter { $0.0.kind != "dependency" }.map(\.1)
-        let said = (on.isEmpty ? [] : [PhoneMessages.taskWaitOn(on: PhoneFormats.fewNames(on))])
-            + (others.isEmpty ? [] : [PhoneNamedLine.sentences(others, joined: "; ")])
-        return PhoneNamedLine(said.joined(separator: "; "), rows: whole)
+        guard waits.count > PhoneContract.namesInSentence else {
+            return PhoneNamedLine(waits.map { waitText($0, now: now, zone: zone) }.joined(separator: "; "))
+        }
+        let tasks = waits.filter { $0.kind == "dependency" }
+        let others = waits.filter { $0.kind != "dependency" }.map { waitText($0, now: now, zone: zone) }
+        let lines = (tasks.isEmpty ? [] : [PhoneNamedLine.naming(tasks.map(\.label), rows: tasks.map { waitTold(as: $0.label, $0, now: now, zone: zone) }) {
+            PhoneMessages.taskWaitOn(on: $0)
+        }]) + (others.isEmpty ? [] : [PhoneNamedLine.sentences(others, joined: "; ")])
+        return PhoneNamedLine(lines.map(\.text).joined(separator: "; "), rows: lines.flatMap(\.rows))
     }
 
     static func waitNext(_ kind: String, time: String) -> String {
