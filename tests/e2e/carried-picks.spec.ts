@@ -30,6 +30,7 @@ import {
   expectEndedCard,
   expectNoCard,
   sendAnswers,
+  showCard,
   shownEntry,
   unsentLine,
 } from "./stack";
@@ -84,7 +85,7 @@ async function askAgain(page: Page, card: AskedCard, next: AskedCard) {
       { timeout: 30_000 },
     )
     .toBe(true);
-  await page.evaluate((id) => window.infinitary.cards.show(id), next.id);
+  await showCard(page, next.title);
   await expectCardSeen(page, next.title);
 }
 
@@ -126,7 +127,7 @@ test("a question asked again starts with the picks left on the card that ended, 
 
   try {
     await test.step("the new card starts with the picks whose questions it asks unchanged, and says so", async () => {
-      await page.evaluate((id) => window.infinitary.cards.show(id), FIRST.id);
+      await showCard(page, FIRST.title);
       await expectCardSeen(page, FIRST.title);
       await clickInBody(option(page, FIRST, "radio", SOUTH));
       await clickInBody(option(page, FIRST, "radio", BOATS[0]));
@@ -157,7 +158,7 @@ test("a question asked again starts with the picks left on the card that ended, 
     });
 
     await test.step("the key clears them, and the extras show and would send their Default again", async () => {
-      await page.evaluate((id) => window.infinitary.cards.show(id), AGAIN.id);
+      await showCard(page, AGAIN.title);
       await expect(broughtOver(page).line).toBeVisible();
       await pressWindowKey(app, "z", ["meta", "alt"]);
       await expect(broughtOver(page).line).toHaveCount(0);

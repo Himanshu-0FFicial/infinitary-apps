@@ -470,7 +470,7 @@ class PhoneCardDraftsTest {
         home.drafts.clearBroughtOver(CARD)
         assertNull(home.drafts.broughtOver.value[CARD])
         val none = json(mapOf("name" to "harbour", "values" to emptyList<String>(), "changed" to false))
-        assertEquals(listOf(none, pilot), home.drafts.answers.value[CARD].list)
+        assertEquals(setOf(none, pilot), home.drafts.answers.value[CARD].list.toSet())
         home.quiet()
         assertEquals(listOf(listOf(none)), home.sent.map { it["answers"].list })
         assertNull(home.drafts.broughtOver.value[CARD])

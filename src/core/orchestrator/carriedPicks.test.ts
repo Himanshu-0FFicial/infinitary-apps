@@ -19,6 +19,7 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { CardDrafts } from "./cardDrafts";
 
 fakeCrewTimersEachTest();
 
@@ -113,9 +114,11 @@ describe("a question its crewmate asks again after withdrawing the card", () => 
       expect.objectContaining({ cardId: first.id, unsentPicks: 1 }),
     ]);
 
-    const app = reboot(h);
-    expect(app.cardDrafts.of(second.id)).toMatchObject(drawn);
-    expect(app.cardDrafts.of(first.id).unsentPicks).toBe(1);
+    h.supervisor.disposeAll();
+    const drafts = new CardDrafts(h.db, () => {});
+    reboot(h, async () => fakeCrewmate(), { endedCardDrafts: drafts });
+    expect(drafts.of(second.id)).toMatchObject(drawn);
+    expect(drafts.of(first.id).unsentPicks).toBe(1);
   });
 
   it("starts with it too when the old card is withdrawn after the new one is put up, in one turn", async () => {
