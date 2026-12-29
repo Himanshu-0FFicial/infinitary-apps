@@ -57,7 +57,8 @@ test("a call on another device shows with the device's name, in the message box 
   await expect.poll(() => chip()?.textContent).toBe(m.uiCallOtherDeviceUnnamed());
   await userEvent.click(endIn(chip()));
   await expect.poll(() => bridge.requests("inf:call:end").at(-1)).toEqual(["call-phone"]);
-  await userEvent.keyboard("{Alt>}{Meta>}c{/Meta}{/Alt}");
+  // The menu's key reaches the window as a command.
+  bridge.push("inf:keyboard:command", { command: "call.toggle" });
   await expect.poll(() => bridge.requests("inf:call:end")).toHaveLength(3);
   expect(bridge.requests("inf:call:start")).toHaveLength(0);
 });

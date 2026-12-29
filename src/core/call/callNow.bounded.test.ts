@@ -54,6 +54,7 @@ const BOUND = 6;
 type Voice = {
   events: VoiceEvents;
   settle: { resolve(voice: OpenedVoice): void; reject(error: Error): void } | null;
+  answered: boolean;
   closed: boolean;
   spoken: number;
 };
@@ -89,7 +90,13 @@ async function run(steps: readonly Step[]): Promise<Step[]> {
     voices: {
       open: (_setup, events) =>
         new Promise((resolve, reject) => {
-          voices.push({ events, settle: { resolve, reject }, closed: false, spoken: 0 });
+          voices.push({
+            events,
+            settle: { resolve, reject },
+            answered: false,
+            closed: false,
+            spoken: 0,
+          });
         }),
     },
     firstMate: { converse: async () => {}, spokenOnCall: () => {} },
@@ -137,6 +144,7 @@ async function run(steps: readonly Step[]): Promise<Step[]> {
       const voice = voices.findLast((one) => one.settle) as Voice;
       voice.settle?.resolve(openVoice(voice));
       voice.settle = null;
+      voice.answered = true;
       if (on?.voice === voice) on.opened = true;
     } else if (step.kind === "the voice refuses") {
       const voice = voices.findLast((one) => one.settle) as Voice;
@@ -175,7 +183,7 @@ async function run(steps: readonly Step[]): Promise<Step[]> {
       expect(words.length, `${context}: ends its own device heard`).toBe(1);
       expect(call.voice.spoken, `${context}: speech after the end`).toBe(call.spokenAtEnd);
       // A voice that never answered has no session to close; one that answers late closes at once.
-      if (!call.voice.settle && call.opened)
+      if (call.voice.answered)
         expect(call.voice.closed, `${context}: its session closed`).toBe(true);
     }
   }
