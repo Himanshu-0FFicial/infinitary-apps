@@ -64,6 +64,7 @@
   "refuseThisCardCannotBeFound": "As palavras são buscadas em um cartão, um cartão anterior ou o registro de uma tarefa",
   "refuseThisCardCannotBeShared": "Este cartão não pode ser compartilhado",
   "refuseThisCardHasNoBodyToSelect": "Este cartão não tem um corpo onde selecionar palavras",
+  "refuseThisCardHasNoBroughtPicks": "Nenhuma escolha foi trazida para este cartão",
   "refuseThisCardHasNoButtons": "Este cartão não tem botões",
   "refuseThisCardHasNoChangeLinks": "Este cartão não tem links de alteração",
   "refuseThisCardHasNoDoneOrGot": "Este cartão não tem Concluído nem Entendi",

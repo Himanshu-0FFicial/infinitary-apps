@@ -565,6 +565,15 @@ export const unsentLine = (page: Page) => shownEntry(page).locator("[data-card-u
 export const sendAnswers = (page: Page) =>
   shownEntry(page).getByRole("button", { name: m.cardEndedSendAnswers() });
 
+/** What an open card says of the picks it started with from a card that ended, and the button that clears them. */
+export const broughtOver = (page: Page) => {
+  const part = shownEntry(page).locator("[data-card-brought-over]");
+  return {
+    line: part.getByRole("status"),
+    clear: part.getByRole("button", { name: m.cardBroughtOverClear(), exact: true }),
+  };
+};
+
 /** A live note's one footer button, Done or Got it (INF-2794); the minus only puts it aside. */
 export const noteDone = (page: Page, scope: Locator = shownEntry(page)) =>
   scope.locator("[data-note-done]").and(shownEntry(page).locator("[data-note-done]"));

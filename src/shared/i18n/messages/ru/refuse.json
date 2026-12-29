@@ -65,6 +65,7 @@
   "refuseThisCardCannotBeFound": "Искать текст можно в карточке, прошлой карточке или журнале задачи",
   "refuseThisCardCannotBeShared": "Этой карточкой нельзя поделиться",
   "refuseThisCardHasNoBodyToSelect": "В этой карточке нет текста, в котором можно выделить слова",
+  "refuseThisCardHasNoBroughtPicks": "На эту карточку ничего не перенесено",
   "refuseThisCardHasNoButtons": "В этой карточке нет кнопок",
   "refuseThisCardHasNoChangeLinks": "В этой карточке нет ссылок на изменения",
   "refuseThisCardHasNoDoneOrGot": "В этой карточке нет кнопок «Готово» или «Понятно»",

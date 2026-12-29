@@ -65,6 +65,7 @@
   "refuseThisCardCannotBeFound": "Słów można szukać na karcie, na wcześniejszej karcie albo w dzienniku zadania",
   "refuseThisCardCannotBeShared": "Tej karty nie można udostępnić",
   "refuseThisCardHasNoBodyToSelect": "Ta karta nie ma treści, w której można zaznaczyć słowa",
+  "refuseThisCardHasNoBroughtPicks": "Na tę kartę nie przeniesiono żadnych wyborów",
   "refuseThisCardHasNoButtons": "Ta karta nie ma przycisków",
   "refuseThisCardHasNoChangeLinks": "Ta karta nie ma linków do zmian",
   "refuseThisCardHasNoDoneOrGot": "Ta karta nie ma przycisku „Gotowe” ani „Rozumiem”",

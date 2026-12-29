@@ -39,6 +39,8 @@
   "commandCardsChoice3Words": "karta, przycisk",
   "commandCardsChoice4": "Naciśnij czwartą opcję",
   "commandCardsChoice4Words": "karta, przycisk",
+  "commandCardsClearBroughtOver": "Wyczyść przeniesione wybory",
+  "commandCardsClearBroughtOverWords": "wybory, wcześniejsze, zakończona, cofnij, resetuj, usuń",
   "commandCardsCursor": "Poruszaj kursorem po karcie",
   "commandCardsCursorWords": "kursor, normal, vim, karetka, ruch, kopiuj",
   "commandCardsDecline": "Zakończ kartę bez wybierania żadnej opcji",

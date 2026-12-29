@@ -65,6 +65,7 @@
   "refuseThisCardCannotBeFound": "Slova lze hledat v kartě, dřívější kartě nebo záznamu úkolu",
   "refuseThisCardCannotBeShared": "Tuto kartu nelze sdílet",
   "refuseThisCardHasNoBodyToSelect": "Tato karta nemá obsah, ve kterém by šlo vybírat slova",
+  "refuseThisCardHasNoBroughtPicks": "Na tuto kartu nebyly převzaty žádné volby",
   "refuseThisCardHasNoButtons": "Tato karta nemá tlačítka",
   "refuseThisCardHasNoChangeLinks": "Tato karta nemá odkazy na změny",
   "refuseThisCardHasNoDoneOrGot": "Tato karta nemá „Hotovo“ ani „Rozumím“",

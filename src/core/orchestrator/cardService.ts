@@ -56,6 +56,7 @@ import {
   type ThreadActivity,
   type ThreadOwed,
 } from "./cardThreads";
+import { CarriedPicks } from "./carriedPicks";
 import { costCardId } from "./costLimits";
 import { ENDED_STAYS, EndedCards } from "./endedCards";
 import { cardsEndedWith, putOffsEndedWith } from "./endedWithTask";
@@ -182,7 +183,8 @@ export class CardService {
       placed: (card) => this.placed(card),
       scheduleBroadcast: () => this.scheduleBroadcast(),
     });
-    this.releases = new CardRelease(host, this.cards, this.stage, this.evidence, {
+    const carried = new CarriedPicks({ values: () => this.ended.values() }, host.endedDrafts);
+    this.releases = new CardRelease(host, this.cards, this.stage, this.evidence, carried, {
       thread: (id) => this.thread(id),
       scheduleBroadcast: () => this.scheduleBroadcast(),
       flushBroadcast: () => this.flushBroadcast(),
@@ -257,6 +259,7 @@ export class CardService {
       cards: this.cards,
       stage: this.stage,
       evidence: this.evidence,
+      carried,
       shown: (id) => this.shown(id),
       snapshot: () => this.snapshot(),
       addMessage: (...args) => this.addMessage(...args),

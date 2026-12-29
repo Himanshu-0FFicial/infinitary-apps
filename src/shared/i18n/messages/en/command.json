@@ -39,6 +39,8 @@
   "commandCardsChoice3Words": "card, button",
   "commandCardsChoice4": "Press the fourth choice",
   "commandCardsChoice4Words": "card, button",
+  "commandCardsClearBroughtOver": "Clear the picks brought over",
+  "commandCardsClearBroughtOverWords": "picks, earlier, ended, undo, reset, remove",
   "commandCardsCursor": "Move a cursor in the card",
   "commandCardsCursorWords": "cursor, normal, vim, caret, move, copy",
   "commandCardsDecline": "End the card with none of its choices",

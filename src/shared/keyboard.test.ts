@@ -190,6 +190,8 @@ describe("the command catalog", () => {
       "cards.choice-4",
       // INF-17040's plan: the shown card's review button's model menu.
       "cards.review-model",
+      // INF-19801's approved plan, part carry-picks: clears the picks brought over from an ended card.
+      "cards.clear-brought-over",
       "regions.next",
       "regions.previous",
       "regions.left",

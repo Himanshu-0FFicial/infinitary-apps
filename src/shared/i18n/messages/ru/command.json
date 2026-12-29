@@ -39,6 +39,8 @@
   "commandCardsChoice3Words": "карточка, кнопка",
   "commandCardsChoice4": "Нажать четвёртый вариант",
   "commandCardsChoice4Words": "карточка, кнопка",
+  "commandCardsClearBroughtOver": "Очистить перенесённые варианты",
+  "commandCardsClearBroughtOverWords": "варианты, прежние, завершённая, отменить, сбросить, убрать",
   "commandCardsCursor": "Перемещать курсор по карточке",
   "commandCardsCursorWords": "курсор, обычный, vim, каретка, переместить, копировать",
   "commandCardsDecline": "Закрыть карточку, не выбрав ни одного варианта",

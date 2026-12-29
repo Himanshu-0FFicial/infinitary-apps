@@ -1,4 +1,9 @@
-import type { CardDraft, CardDraftChange, CardDraftChanged } from "@shared/cardDrafts";
+import {
+  broughtOverCleared,
+  type CardDraft,
+  type CardDraftChange,
+  type CardDraftChanged,
+} from "@shared/cardDrafts";
 import type { Card } from "@shared/cards";
 import { PUT_OFF_BY_REPLY_ACTION_ID } from "@shared/endedCard";
 import type { FrameAnswer } from "@shared/plugins/bridge";
@@ -111,6 +116,8 @@ class Window {
   /** Whether this window's stack shows the card as ended. */
   ended = false;
   unsentPicks: number | undefined;
+  /** The questions whose pick this window says was brought over from an ended card. */
+  broughtOver: readonly string[] = [];
   readonly sync: DraftSync;
 
   constructor(
@@ -123,6 +130,9 @@ class Window {
       ended: () => this.ended,
       unsentPicks: (_cardId, picks) => {
         this.unsentPicks = picks;
+      },
+      broughtOver: (_cardId, names) => {
+        this.broughtOver = names;
       },
       apply: (_cardId, parts: DraftParts) => {
         this.applied.push(parts);
@@ -395,6 +405,32 @@ describe("DraftSync", () => {
     expect(desk.answer("format")).toEqual(["csv"]);
     expect(desk.local.words).toBe("Keep the header row, please");
     expect(desk.unsentPicks).toBeUndefined();
+  });
+
+  // Intent (INF-19801's approved plan, part carry-picks, and the captain's answer to it: "Filled with your earlier
+  // picks, marked as brought over"): every window shows the mark, and Clear in one empties the question in all.
+  it("shows picks brought over from an ended card as such in both windows until one clears them", async () => {
+    const { at, time, desk, laptop } = twoWindows();
+    const csv = pick("format", "csv");
+    desk.edit({ answers: [pick("when", "nightly")] });
+    await time.advance(DRAFT_QUIET_MS);
+    at.drafts.giveBack(
+      card.id,
+      card.lifecycleId,
+      { answers: [csv] },
+      { from: "card-0", picks: [{ answer: csv, options: ["csv", "json"] }] },
+    );
+    for (const window of [desk, laptop]) {
+      expect(window.answer("format")).toEqual(["csv"]);
+      expect(window.broughtOver).toEqual(["format"]);
+    }
+    laptop.edit({ answers: [pick("when", "nightly"), ...broughtOverCleared(["format"])] });
+    await time.advance(DRAFT_QUIET_MS);
+    for (const window of [desk, laptop]) {
+      expect(window.answer("format")).toEqual([]);
+      expect(window.answer("when")).toEqual(["nightly"]);
+      expect(window.broughtOver).toEqual([]);
+    }
   });
 
   it("sends a change undone while the change before it is on its way", async () => {

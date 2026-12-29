@@ -62,6 +62,7 @@
   "refuseThisCardCannotBeFound": "只能在卡片、过去的卡片或任务记录中查找文字",
   "refuseThisCardCannotBeShared": "这张卡片无法分享",
   "refuseThisCardHasNoBodyToSelect": "此卡片没有可选择文字的正文",
+  "refuseThisCardHasNoBroughtPicks": "没有选择带到这张卡片",
   "refuseThisCardHasNoButtons": "这张卡片没有按钮",
   "refuseThisCardHasNoChangeLinks": "这张卡片没有改动链接",
   "refuseThisCardHasNoDoneOrGot": "这张卡片没有“完成”或“知道了”",

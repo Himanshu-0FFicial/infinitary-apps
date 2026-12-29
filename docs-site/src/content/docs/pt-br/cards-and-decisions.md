@@ -137,6 +137,10 @@ O cartão diz quantas escolhas não foram enviadas e mostra **Enviar minhas resp
 **Enviar minhas respostas** as envia ao autor em uma única resposta; **Fechar** exclui as escolhas não enviadas e envia o que você digitou como resposta.
 Você pode deixar esse cartão de lado sem perder nada disso, e um que você já tinha deixado de lado continua lá, marcado como encerrado.
 
+Se o autor fizer a mesma pergunta com as mesmas opções em um cartão novo enquanto o encerrado ainda estiver aí, o novo já começa com o que você tinha escolhido.
+Ele diz quantas escolhas foram trazidas, e **Limpar** as remove.
+O autor não fica sabendo, e nada é enviado até você pressionar um dos botões do cartão ou enviar uma resposta.
+
 ## Apontar para uma parte de um cartão {#pointing-at-part-of-a-card}
 
 Para dizer de qual parte de um cartão as suas palavras falam, aponte para ela.

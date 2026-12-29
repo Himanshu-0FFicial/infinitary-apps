@@ -71,6 +71,7 @@ function windowWith(
     replyNotes: {},
     reviewModelPicks: {},
     unsentPicks: {},
+    broughtOver: {},
     thisMac,
     ...start,
   } as unknown as ShellState;

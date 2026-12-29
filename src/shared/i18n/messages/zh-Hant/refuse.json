@@ -62,6 +62,7 @@
   "refuseThisCardCannotBeFound": "只能在卡片、過去的卡片或任務紀錄中尋找文字",
   "refuseThisCardCannotBeShared": "這張卡片無法分享",
   "refuseThisCardHasNoBodyToSelect": "這張卡片沒有可選取文字的內文",
+  "refuseThisCardHasNoBroughtPicks": "沒有選擇帶到這張卡片",
   "refuseThisCardHasNoButtons": "這張卡片沒有按鈕",
   "refuseThisCardHasNoChangeLinks": "這張卡片沒有變更連結",
   "refuseThisCardHasNoDoneOrGot": "這張卡片沒有「完成」或「知道了」",

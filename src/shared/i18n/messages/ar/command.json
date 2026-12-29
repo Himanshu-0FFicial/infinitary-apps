@@ -39,6 +39,8 @@
   "commandCardsChoice3Words": "بطاقة, زر",
   "commandCardsChoice4": "ضغط الخيار الرابع",
   "commandCardsChoice4Words": "بطاقة, زر",
+  "commandCardsClearBroughtOver": "مسح الاختيارات المنقولة",
+  "commandCardsClearBroughtOverWords": "اختيارات, سابقة, منتهية, تراجع, إعادة ضبط, إزالة",
   "commandCardsCursor": "تحريك مؤشر في البطاقة",
   "commandCardsCursorWords": "مؤشر, عادي, vim, تحريك, نسخ",
   "commandCardsDecline": "إنهاء البطاقة من دون أيّ من خياراتها",

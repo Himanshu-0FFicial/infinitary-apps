@@ -586,8 +586,13 @@ export class CardEmits {
       context.author === "crewmate" ? { ...built, awaiting: "close-out" } : built,
     );
     const card = stamped.card;
+    // The first mate's card is up at once. A crewmate's takes its picks as it reaches the stage
+    // (`CardRelease`), except from an ended card of this id, whose draft goes in this write.
+    const found = this.stack.carried.find(card);
+    const carried = context.author === "firstmate" || found?.from === id ? found : undefined;
     this.host.cardStore.transaction(() => {
       this.stack.evidence.write(stamped, { basis: "emitted", source: "tool", cause: "emit" });
+      this.stack.carried.give(card, carried);
     });
     this.stack.cards.set(id, card);
     this.stack.placed(card);

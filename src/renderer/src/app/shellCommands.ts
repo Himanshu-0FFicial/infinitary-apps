@@ -207,6 +207,10 @@ const modelMenuButton = (entryId: string) => shownPart(entryId, "[data-record-mo
 const reviewModelChevron = (entryId: string) =>
   shownPart(entryId, `[${REVIEW_MODEL_CHEVRON}]:enabled`);
 
+/** The shown card's Clear beside the picks brought over (`BroughtOver`). */
+const clearBroughtOver = (entryId: string) =>
+  shownPart(entryId, "[data-card-brought-over] button:enabled");
+
 const closeDoneButton = (entryId: string) => shownPart(entryId, "[data-record-close-done]:enabled");
 
 /** The shown record's Edit tags, on its Info tab while its project has tags. */
@@ -598,6 +602,7 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
     toShownPart(reviewModelChevron, (button) => {
       if (button.getAttribute("aria-expanded") !== "true") button.click();
     }),
+  "cards.clear-brought-over": () => toShownPart(clearBroughtOver, (button) => button.click()),
   // The click itself: the one confirm opens with focus on Cancel.
   "task.close-done": () => toShownPart(closeDoneButton, (button) => button.click()),
   // The click itself: the menu opens with focus on its first tag.
@@ -961,6 +966,10 @@ function windowFacts(s: ShellState): WindowFacts {
     taskSwitchModel: (() => {
       const id = shownEntry(useShellStore.getState())?.id;
       return !!id && modelMenuButton(id) !== null;
+    })(),
+    cardsBroughtOver: (() => {
+      const id = shownEntry(useShellStore.getState())?.id;
+      return !!id && clearBroughtOver(id) !== null;
     })(),
     cardsReviewModel: (() => {
       const id = shownEntry(useShellStore.getState())?.id;

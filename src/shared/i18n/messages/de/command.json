@@ -39,6 +39,8 @@
   "commandCardsChoice3Words": "Karte, Taste, Schaltfläche",
   "commandCardsChoice4": "Die vierte Wahl drücken",
   "commandCardsChoice4Words": "Karte, Taste, Schaltfläche",
+  "commandCardsClearBroughtOver": "Übernommene Auswahlen löschen",
+  "commandCardsClearBroughtOverWords": "Auswahl, frühere, beendet, rückgängig, zurücksetzen, entfernen",
   "commandCardsCursor": "Cursor in der Karte bewegen",
   "commandCardsCursorWords": "Cursor, Normal, Vim, bewegen, kopieren",
   "commandCardsDecline": "Karte ohne eine der Optionen beenden",

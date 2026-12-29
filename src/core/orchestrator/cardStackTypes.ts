@@ -18,6 +18,7 @@ import type { EndedDrafts } from "./cardDrafts";
 import type { CardEvidence } from "./cardEvidence";
 import type { CardService } from "./cardService";
 import type { CardStage } from "./cardStage";
+import type { CarriedPicks } from "./carriedPicks";
 import type { AnswerClose } from "./keepsOpen";
 import type { ReworkVerdict } from "./reworkHold";
 import type { MergeBehind, SettleFactsTarget } from "./settleCardFacts";
@@ -195,6 +196,8 @@ export type CardStack = {
   cards: Map<string, Card>;
   stage: CardStage;
   evidence: CardEvidence;
+  /** The picks an ended card left for a new one that asks the same. */
+  carried: CarriedPicks;
   shown(id: string): Card | undefined;
   snapshot(): Card[];
   addMessage: CardService["addMessage"];

@@ -137,6 +137,10 @@ La carte dit combien de choix ne sont pas envoyés et affiche **Envoyer mes rép
 **Envoyer mes réponses** les envoie à son auteur en une seule réponse ; **Fermer** supprime les choix non envoyés et envoie ce que vous avez tapé comme réponse.
 Vous pouvez mettre cette carte de côté sans rien en perdre, et une carte que vous aviez déjà mise de côté y reste, marquée comme terminée.
 
+Si l’auteur pose la même question avec les mêmes choix sur une nouvelle carte alors que la carte terminée est encore là, la nouvelle commence avec vos choix précédents.
+Elle dit combien de choix ont été repris, et **Effacer** les retire.
+Son auteur n’en est pas informé, et rien n’est envoyé tant que vous n’appuyez pas sur un bouton de la carte ou n’envoyez pas de réponse.
+
 ## Désigner une partie d’une carte {#pointing-at-part-of-a-card}
 
 Pour dire de quelle partie d’une carte parlent vos mots, désignez-la.

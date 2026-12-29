@@ -14,6 +14,7 @@ import type { CardEvidence } from "./cardEvidence";
 import type { CardAuthorRef, CardServiceHost, CloseOut } from "./cardStackTypes";
 import type { CardStage } from "./cardStage";
 import { authorKey } from "./cardThreads";
+import type { CarriedPicks } from "./carriedPicks";
 import type { ReworkVerdict } from "./reworkHold";
 
 /**
@@ -51,6 +52,8 @@ export class CardRelease {
     private readonly cards: Map<string, Card>,
     private readonly stage: CardStage,
     private readonly evidence: CardEvidence,
+    /** The picks an ended card left for a new one that asks the same. */
+    private readonly carried: CarriedPicks,
     private readonly ops: CardReleaseOps,
   ) {}
 
@@ -232,6 +235,7 @@ export class CardRelease {
       this.stage.hold(card, { forCritique: true });
       return false;
     }
+    const first = !this.reachedStage(card);
     const { forChecks: before, forCritique: critiqued } = this.stage.of(card);
     this.stage.release(card, "forMerge", "forChecks", "forCritique");
     const { awaiting: _awaiting, sentBackAt: _sentBackAt, minimized: _aside, ...shown } = card;
@@ -269,7 +273,10 @@ export class CardRelease {
     // released at boot reaches the stage before the supervisor
     // that would resolve it exists and its crewmate's process is gone
     // (docs/fleet.md, "Decision cards").
-    if (!returned && reason !== "restart") this.host.chooseAutomatically?.(shown);
+    const given = first && this.carried.settle(shown);
+    if (!returned && reason !== "restart" && this.host.chooseAutomatically?.(shown)) return true;
+    // Read as late as this, so an author that asks again and then withdraws the old card in one turn counts too.
+    if (first && !given) this.carried.give(shown, this.carried.find(shown));
     return true;
   }
 
