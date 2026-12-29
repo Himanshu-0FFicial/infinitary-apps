@@ -293,8 +293,7 @@ export async function declarePassedAnswer(
     // (the send-back left the batch stale), and crediting it would merge that change.
     else if (
       isHeld &&
-      (rs?.awaits !== undefined ||
-        (open.stale && sentBackSince(record, open.hold.at)))
+      (rs?.awaits !== undefined || (open.stale && sentBackSince(record, open.hold.at)))
     )
       refused = "sent-back";
     if (refused || !open?.hold) return record;

@@ -2300,6 +2300,7 @@ the same save records what goes up again (`BatchRecord.goesUp`):
 the held batch at the version answered,
 or the closed batch's own changes.
 The combine then runs as a job, which offers its turn while it reads and starts over from the record as a pass does, and the answer waits for that job to end (`Batches.goingUp`).
+A push a pass already sent for the mark and kept after a cut is carried on there first, never combined again (`resumePush`).
 A pass carries out a mark it finds once it has read the open batch (`Batches.goUp`),
 so a combine the app closed in the middle of,
 or one whose git work or push failed,

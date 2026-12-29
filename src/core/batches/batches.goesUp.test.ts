@@ -340,22 +340,26 @@ describe("what goes up after the app closed", () => {
     const home = await waitedOnPaused();
     const { head } = home.open();
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    // The push and the one try after it in the same turn are both cut and never land; set as
-    // the combine starts, after the closed batch's branch is deleted, which is a push too.
-    home.whileCombining(() => home.cutPushes("lost", "lost"));
-    await expect(home.batches.answer(REPO, { action: "try-again", head })).rejects.toThrow();
-    const kept = home.record().pushing;
-    expect(kept).toBeDefined();
-    expect(home.record().goesUp).toMatchObject({ join: "line" });
     const combines = home.heard.combinedOn.length;
-
-    await home.pass();
-    expect(home.heard.combinedOn).toHaveLength(combines);
-    expect(home.heard.pushes.at(-1)).toMatchObject({ branch: kept?.branch, head: kept?.head });
-    expect(home.open().branch).toBe(kept?.branch);
+    const tried = home.heard.pushTries.length;
+    // The push and the one try after it in the same turn are both cut and never land; set as
+    // the combine starts, after the closed batch's branch is deleted. A pass asked before the
+    // press carries out the mark first and meets the cut, so the press's job finds the push kept.
+    home.whileCombining(() => home.cutPushes("lost", "lost"));
+    await home.batches.answer(REPO, { action: "try-again", head });
+    const cut = home.heard.pushTries[tried];
+    expect(cut).toBeDefined();
+    expect(home.heard.pushTries.slice(tried).every((each) => each.head === cut?.head)).toBe(true);
+    expect(home.heard.combinedOn).toHaveLength(combines + 1);
+    expect(home.heard.pushes.at(-1)).toMatchObject({ branch: cut?.branch, head: cut?.head });
+    expect(home.record().pushing).toBeUndefined();
+    expect(home.open().branch).toBe(cut?.branch);
     expect(home.members()).toEqual([PARSER.taskId]);
     expect(home.record().line).toMatchObject([{ taskId: LEGEND.taskId }]);
     expect(home.record().goesUp).toBeUndefined();
+
+    await home.pass();
+    expect(home.heard.combinedOn).toHaveLength(combines + 1);
   });
 
   it("follows a batch merged by hand while its Try again's combine keeps failing, and combines nothing for it", async () => {
