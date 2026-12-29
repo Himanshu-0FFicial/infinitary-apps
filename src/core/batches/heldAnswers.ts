@@ -289,11 +289,12 @@ export async function declarePassedAnswer(
     if (!open?.hold || open.unconfirmed?.result) refused = "not-held";
     else if (!isHeld && !isTrial) refused = "other-version";
     else if (open.hold.reason !== "checks") refused = "not-checks";
-    // Until a send-back's combine goes up, the held version still carries the change sent back,
-    // and crediting it would merge that change.
+    // Until a send-back's combine goes up, the held version still carries the change sent back
+    // (the send-back left the batch stale), and crediting it would merge that change.
     else if (
       isHeld &&
-      (rs?.awaits !== undefined || open.members.some((m) => rs?.sentBack.includes(m.taskId)))
+      (rs?.awaits !== undefined ||
+        (open.stale && sentBackSince(record, open.hold.at)))
     )
       refused = "sent-back";
     if (refused || !open?.hold) return record;
@@ -340,6 +341,11 @@ export async function declarePassedAnswer(
   });
   if (!refused) void owner.pass(repoId);
   return refused;
+}
+
+/** Whether a change was sent back from the open batch since `at`, its hold's time. */
+function sentBackSince(record: BatchRecord, at: number): boolean {
+  return (record.sentBack ?? []).some((entry) => entry.at >= at);
 }
 
 /** An answer's refusal as its owner words it: English words, or a fact worded where it is shown. */
