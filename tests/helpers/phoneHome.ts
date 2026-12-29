@@ -52,6 +52,7 @@ import {
   startMockProvider,
 } from "../e2e/mockProvider";
 import { encodePng } from "../e2e/pictureFixtures";
+import { hangsOnce } from "../e2e/scenarios/interruptFirstmate";
 import { startStunStandIn } from "../e2e/stunStandIn";
 import { fillMapPart, MAP_DATA } from "./architectureMap";
 import { budgetTimer, type DeadlineTimer, keepControlConnection } from "./budgets";
@@ -140,7 +141,9 @@ export async function startPhoneHome(
   // The move-reach part opens the connection again at another port (`reach-another-start`).
   let port = await claimedPort();
   setPhoneHomeEnv(port);
-  const provider = await startMockProvider({ scenarios: [phoneRunCardCrew, ...crewAsks(options)] });
+  const provider = await startMockProvider({
+    scenarios: [phoneRunCardCrew, hangsOnce, ...crewAsks(options)],
+  });
   const googleStandIn = await startPhoneGoogle();
   // INF-4794: the home's phone sender posts to a stand-in relay, which pushes to the part's simulator.
   const pushRelay = await startPhonePushRelay(controls?.push?.bind(controls));

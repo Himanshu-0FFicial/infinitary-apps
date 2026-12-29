@@ -427,6 +427,15 @@ extension PhoneJourney {
         }
         try await verifyConversationCards()
         try await verifyTakeBack(try XCTUnwrap(fixture["takeBackWords"] as? String))
+        let input = app.textFields["message-box"]
+        focusForPhoneTyping(input, in: app); input.typeText(try XCTUnwrap(fixture["hangWords"] as? String))
+        tapOnPhone(app.buttons["send-message"])
+        _ = try await ask(try XCTUnwrap(fixture["hangWords"] as? String), takenBack: false)
+        focusForPhoneTyping(input, in: app)
+        try await Task.sleep(for: .seconds(2))
+        try await appearances("interrupt-offered", showing: app.staticTexts["last-turn-you"], typing: boxShowingLastTurn)
+        focusForPhoneTyping(input, in: app); input.typeText("Then check the tide table")
+        picture("interrupt-draft")
     }
 
     /// The approved plan to open a waiting photo, with two in the box: the viewer opens at the one tapped and pages the
