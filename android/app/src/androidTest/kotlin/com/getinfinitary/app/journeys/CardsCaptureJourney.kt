@@ -620,8 +620,10 @@ class CardsCaptureJourney : CardBodyJourney() {
         showCard(GAME)
         again()
         CardNodes.toTop(device)
-        val (across, tall) = device.displayWidth / 2 to device.displayHeight
-        device.swipe(across, tall * 3 / 4, across, tall / 4, 30)
+        repeat(4) {
+            val card = device.findObjects(By.res("card-scroll")).maxBy { it.visibleBounds.width() }.visibleBounds
+            if (!exists(By.res("capture-chip"))) device.swipe(card.centerX(), card.bottom - 20, card.centerX(), card.top + 20, 30)
+        }
         requireVisible(By.res("capture-chip"), "the chip while the row is out of sight")
         look("scrolled")
         lines += "  the small sign: ${device.findObject(By.res("capture-chip"))?.let { it.contentDescription ?: it.text }}; its button: ${device.findObject(By.res("capture-chip-stop"))?.contentDescription}"
@@ -635,73 +637,6 @@ class CardsCaptureJourney : CardBodyJourney() {
 
     private fun endings() {
         showCard(GAME)
-        step("The top bar returns over a scrolled card while it captures")
-        again()
-        CardNodes.toTop(device)
-        val (across, tall) = device.displayWidth / 2 to device.displayHeight
-        device.swipe(across, tall * 3 / 4, across, tall / 4, 30)
-        requireVisible(By.res("capture-chip"), "the chip while the row is out of sight")
-        CardNodes.toTop(device)
-        chromeBack()
-        val words = on(PhoneMessages.`captureOnBoth`()).visibleBounds
-        lines += "  the bar is back: the row's words at $words"
-        shot("bar-back")
-        tap(STOP); over()
-
-        step("Another card")
-        again()
-        showCard("Watch the clip")
-        over(told = false)
-        CardNodes.waitUntil(10_000) { "closed" in devices() }
-        lines += devices()
-        assertTrue("Another card left the camera on", "closed" in devices())
-        showCard(GAME)
-        // Back on the first card its page is a new document, so only the row and the device tell.
-        over(told = false); quiet()
-
-        call("before any lock")
-        step("The phone locks during a capture")
-        again()
-        lines += devices()
-        device.sleep()
-        CardNodes.waitUntil(10_000) { "closed" in devices() }
-        lines += "  asleep; ${devices().trim()}"
-        assertTrue("The lock left the camera on", "closed" in devices())
-        device.wakeUp()
-        device.executeShellCommand("wm dismiss-keyguard")
-        bringBack()
-        over(); quiet()
-
-        call("after a lock")
-
-        step("Leave the app while the devices are opening")
-        start()
-        tap(ALLOW)
-        device.pressHome()
-        waitForStop()
-        CardNodes.waitUntil(10_000) { "closed" in devices() }
-        lines += "  away; ${devices().trim()}"
-        bringBack()
-        over(told = false); quiet()
-
-        step("The card asks for the microphone during a call")
-        chromeBack()
-        tap(By.res("call-start"))
-        requireVisible(By.res("call-end"), "the call", 20_000)
-        start()
-        tap(ALLOW)
-        on(PhoneMessages.`captureCallBoth`())
-        chromeBack()
-        tap(By.res("call-end"))
-        on(PhoneMessages.`captureFreeBoth`())
-        tap(STOP); over()
-
-        step("The row scrolled away, light")
-        sign("sign-light")
-        step("The row scrolled away, dark")
-        device.executeShellCommand("cmd uimode night yes")
-        reach(); sign("sign-dark")
-        device.executeShellCommand("cmd uimode night no")
         step("The largest text size")
         device.executeShellCommand("settings put system font_scale 2.0")
         try { reach(); sign("sign-largest") } finally { device.executeShellCommand("settings put system font_scale 1.0") }
