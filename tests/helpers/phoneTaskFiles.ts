@@ -101,6 +101,15 @@ export async function raiseTaskFiles(core: Core, clear: (core: Core) => Promise<
     join(worktree, "shots", "knock.m4a"),
     readFileSync(join(import.meta.dirname, "../fixtures/sound/tone.m4a")),
   );
+
+  // Temporary picture proof: a task that waits on 35 others, nine that wait on it, and a card with eleven files.
+  const channel = Array.from({ length: 34 }, (_, index) =>
+    seedTask(core.services.tasks, { id: `phone-long-wait-${index}`, title: `Check flat ${index + 5}`, status: "queued", startPolicy: "on-request" }).id);
+  seedTask(core.services.tasks, { id: "phone-long-list", title: "Write the building report", status: "queued", startPolicy: "on-request",
+    blockedBy: [task.id, ...channel] });
+  for (const [index, title] of ["Send the report", "Book the engineer", "Order the valve", "Tell the tenants", "File the letters",
+    "Pay the invoice", "Check the meters", "Update the notice", "Close the ticket"].entries())
+    seedTask(core.services.tasks, { id: `phone-long-after-${index}`, title, status: "queued", startPolicy: "on-request", blockedBy: ["phone-long-list"] });
   const root = { worktree, dir, taskId: task.id, probe };
   const cards = core.services.supervisor.cards;
 
@@ -132,7 +141,7 @@ export async function raiseTaskFiles(core: Core, clear: (core: Core) => Promise<
     ].join(""),
     root,
   );
-  const newerFiles = [keep(LETTER), keep(FORM)];
+  const newerFiles = [keep(LETTER), keep(FORM), ...["meter-readings", "valve-order", "tenant-list", "boiler-log", "engineer-visit", "invoice", "building-plan", "notice", "hallway-check"].map((name) => keep([`${name}.txt`, `${name}\n`]))];
   const newerId = cards.emitCrewmateCard(
     task.id,
     {
@@ -149,6 +158,7 @@ export async function raiseTaskFiles(core: Core, clear: (core: Core) => Promise<
   return {
     taskId: task.id,
     key: core.services.tasks.get(task.id)?.key,
+    longKey: core.services.tasks.get("phone-long-list")?.key,
     older: { id: olderId, title: TASK_FILES_OLDER_TITLE, files: [line(olderFiles[1] as CardFile)] },
     newer: { id: newerId, title: TASK_FILES_NEWER_TITLE, files: newerFiles.map(line) },
     // The viewer's pictures in the list's order: the newer card's, then the older card's own.
