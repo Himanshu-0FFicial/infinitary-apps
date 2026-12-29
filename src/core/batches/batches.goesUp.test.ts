@@ -336,4 +336,42 @@ describe("what goes up after the app closed", () => {
     expect(home.open().hold).toBeUndefined();
     expect(home.record().goesUp).toBeUndefined();
   });
+  it("carries on a paused project's replaced merge whose push was cut, combining it once", async () => {
+    const home = await waitedOnPaused();
+    const { head } = home.open();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    // The push and the one try after it in the same turn are both cut and never land.
+    home.cutPushes("lost", "lost");
+    await expect(home.batches.answer(REPO, { action: "try-again", head })).rejects.toThrow();
+    const kept = home.record().pushing;
+    expect(kept).toBeDefined();
+    expect(home.record().goesUp).toMatchObject({ join: "line" });
+    const combines = home.heard.combinedOn.length;
+
+    await home.pass();
+    expect(home.heard.combinedOn).toHaveLength(combines);
+    expect(home.heard.pushes.at(-1)).toMatchObject({ branch: kept?.branch, head: kept?.head });
+    expect(home.open().branch).toBe(kept?.branch);
+    expect(home.members()).toEqual([PARSER.taskId]);
+    expect(home.record().line).toMatchObject([{ taskId: LEGEND.taskId }]);
+    expect(home.record().goesUp).toBeUndefined();
+  });
+
+  it("follows a batch merged by hand while its Try again's combine keeps failing, and combines nothing for it", async () => {
+    const home = await held();
+    const { head, number } = home.open();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const mend = cutUntilRestart(home);
+    await expect(home.batches.answer(REPO, { action: "try-again", head })).rejects.toThrow(
+      "git was cut",
+    );
+    home.host.land(number as number, "squash");
+    const combines = home.heard.combinedOn.length;
+
+    await home.pass();
+    mend();
+    expect(home.record().open).toBeUndefined();
+    expect(home.record().goesUp).toBeUndefined();
+    expect(home.heard.combinedOn).toHaveLength(combines);
+  });
 });

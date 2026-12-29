@@ -2310,6 +2310,13 @@ and so does a combine that pushes nothing or a record that no longer answers it,
 such as a held batch whose checks passed on a rerun meanwhile,
 or a batch Start now formed.
 A later answer that holds the batch for something else ends it too: a send-back that declares its own fix, or a repair that declares the held version passed.
+A declared pass is refused while the held version still carries a change sent back, as it is while the batch waits for a fix, since crediting that version would merge the change.
+So answers that overlap while one combines go up as the last one taken says,
+and once:
+`batches.heldAnswers.bounded.test.ts` checks every order of up to three answers,
+passes,
+cut combines,
+lost pushes and restarts.
 A story confirmed for a change the record names nowhere (in line, in the open batch, left out, sent back, told to rebuild or in a declared fix) has nothing there to revise, so it takes no turn and `open_change` answers while a pass runs, unless a write asked earlier for the same task, such as its approval, still waits or runs (`namesChange`, `BatchTurns.writing`).
 That reading is of the saved record, so a turn never saves the line without a change it only leaves waiting: Try again on a paused project's merge names the rest of the line to its combine instead (`holdBack` in `Batches.recombine`), and those changes stay in line, listed as waiting, while it runs.
 A pass asked while another waits joins it, so a project has at most one pass waiting, and that pass moves behind work asked since (`BatchTurns.pass`).

@@ -157,7 +157,6 @@ export class BatchMerges {
         join: "line",
         branch: open.branch,
         members: open.members.map((member) => member.taskId),
-        at,
       },
     }));
     if (closed === "ended") return BATCH_WORDS.ended;

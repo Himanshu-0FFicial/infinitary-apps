@@ -289,7 +289,13 @@ export async function declarePassedAnswer(
     if (!open?.hold || open.unconfirmed?.result) refused = "not-held";
     else if (!isHeld && !isTrial) refused = "other-version";
     else if (open.hold.reason !== "checks") refused = "not-checks";
-    else if (isHeld && rs?.awaits !== undefined) refused = "sent-back";
+    // Until a send-back's combine goes up, the held version still carries the change sent back,
+    // and crediting it would merge that change.
+    else if (
+      isHeld &&
+      (rs?.awaits !== undefined || open.members.some((m) => rs?.sentBack.includes(m.taskId)))
+    )
+      refused = "sent-back";
     if (refused || !open?.hold) return record;
     const currentChecks = isTrial ? (trial?.failed ?? []) : open.hold.checks;
     if (currentChecks.length === 0) {
@@ -396,7 +402,7 @@ export async function answerHeldBatch(
       if (ended.length > 0) return retryApprovalEnded(owner, record, label);
       owner.save(repoId, {
         ...record,
-        goesUp: { join: "retry", branch: open.branch, head: answer.head, at: owner.now() },
+        goesUp: { join: "retry", branch: open.branch, head: answer.head },
       });
       goesUp = { retry: { label } };
       return undefined;
@@ -444,7 +450,7 @@ export async function answerHeldBatch(
           })()
         : {
             ...next,
-            goesUp: { join: "fixes", branch: open.branch, head: answer.head, at: owner.now() },
+            goesUp: { join: "fixes", branch: open.branch, head: answer.head },
           },
     );
     tellLaterRepair(owner, repoId, record, saved);

@@ -809,8 +809,9 @@ export class Batches {
    * which goes to the next batch; `fix` declares the repair's own change
    * that fix in the same write, or withdraws its declared fix in the same
    * turn (`{ withdraw }`). Refused, by why, when the batch is not
-   * held for its checks at that version, when it waits for a fix after a
-   * send-back, since its version still carries the changes sent back, or
+   * held for its checks at that version, when that version still carries a
+   * change sent back (its send-back's combine has not gone up, or the batch
+   * waits for the fix declared with it), or
    * when the fix it withdraws is not declared there.
    */
   async declarePassed(
@@ -1554,9 +1555,7 @@ export class Batches {
     if (goesUpStands(record, up))
       await this.recombine(repo, record, up.join, { holdBack: heldBackFor(record, up) });
     const now = this.record(repo.id);
-    // A newer answer saved its own while this one combined: that one is still to carry out.
-    if (JSON.stringify(now.goesUp) !== JSON.stringify(up)) return now;
-    return this.save(repo.id, wentUp(now));
+    return now.goesUp ? this.save(repo.id, wentUp(now)) : now;
   }
 
   /**

@@ -722,7 +722,6 @@ export const batchGoesUpSchema = z.object({
   head: z.string().optional(),
   /** The closed batch's own changes, which alone go up while new batches are paused. */
   members: z.array(z.string()).optional(),
-  at: z.number(),
 });
 export type BatchGoesUp = z.infer<typeof batchGoesUpSchema>;
 
